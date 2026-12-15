@@ -1,0 +1,14 @@
+[package]
+name = "pipeline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+brain = { path = "../brain" }
+dsp = { path = "../dsp" }
+engine = { path = "../engine" }
+store = { path = "../store" }
+x32 = { path = "../x32" }
+serde = { workspace = true }
+serde_json = { workspace = true }
