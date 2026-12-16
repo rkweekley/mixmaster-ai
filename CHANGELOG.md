@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased (0.1.2)
+## Unreleased (0.1.3)
+
+- **Mixer shows all 32 channels at once by default**: new “All 32” bank view uses a responsive grid whose column count follows the window width, so every channel (plus master) fits without horizontal scrolling. The 8-channel bank views remain available.
+
+## 0.1.2
 
 - **Fix X32 link dropping every few seconds**: active `/xinfo` liveness heartbeat when no OSC reply arrives for 2 s, stale threshold 8 s. Previously a paused `/meters` stream (no packets for 6 s) marked a healthy console offline and triggered the automatic reconnect/resync loop (~14 s per cycle). Also retries parameters that miss the first pipelined sync pass.
 

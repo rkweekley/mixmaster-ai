@@ -134,12 +134,14 @@
 
   R.mixer = function () {
     const S = MM.S;
-    const bank = BANKS[MM.bank] || BANKS[0];
+    const allMode = !(MM.bank >= 0 && BANKS[MM.bank]);
+    const bank = allMode ? { from: 1, to: 32, label: 'All 32' } : BANKS[MM.bank];
     let body = noCaptureBanner();
     body += `<div class="panel" style="margin-bottom:10px"><div class="body" style="padding:8px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <span class="muted small">Bank</span>`;
+    body += `<button class="btn small bank-btn ${allMode ? 'on' : ''}" data-act="bank" data-bank="-1">All 32</button>`;
     BANKS.forEach((b, i) => {
-      body += `<button class="btn small bank-btn ${MM.bank === i ? 'on' : ''}" data-act="bank" data-bank="${i}">${b.label}</button>`;
+      body += `<button class="btn small bank-btn ${!allMode && MM.bank === i ? 'on' : ''}" data-act="bank" data-bank="${i}">${b.label}</button>`;
     });
     body += `<span class="muted small" style="margin-left:8px">Group by role</span>
       <select class="field" style="width:auto" id="mixer-role-filter" onchange="MM.roleFilter=this.value;MM.render()">
@@ -155,7 +157,7 @@
       if (MM.roleFilter && c.role !== MM.roleFilter) return false;
       return true;
     });
-    body += `<div class="mixer-wrap"><div class="strips">`;
+    body += `<div class="mixer-wrap"><div class="strips ${allMode ? 'all32' : ''}">`;
     if (!chans.length) body += `<div class="empty">No channels match the current bank/role filter.</div>`;
     for (const c of chans) {
       const ch = c.state, a = c.analysis;

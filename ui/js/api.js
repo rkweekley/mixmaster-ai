@@ -14,7 +14,7 @@
     S: null,               // latest snapshot
     view: 'overview',
     selectedChannel: 1,
-    bank: 0,
+    bank: -1,
     selectedBus: 0,
     live: false,
     prevMode: 'assisted',

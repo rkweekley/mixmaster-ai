@@ -67,7 +67,7 @@
     }
     html += `<div class="nav-footer">
       ${S ? `<div class="mono" style="font-size:10px">cycle ${S.settings.cycleCount} · ${S.settings.lastCycleMs ? MM.fmtTime(S.settings.lastCycleMs) : '—'}</div>` : ''}
-      <div style="margin-top:4px">MixMaster AI v0.1.2<br>Measure · diagnose · propose · verify</div>
+      <div style="margin-top:4px">MixMaster AI v0.1.3<br>Measure · diagnose · propose · verify</div>
     </div>`;
     el.innerHTML = html;
   };

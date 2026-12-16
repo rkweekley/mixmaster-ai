@@ -485,7 +485,7 @@
 
     body += `<div class="panel" style="margin-top:12px"><header>About & validation status</header><div class="body small">
       <div class="grid cols-2" style="gap:12px">
-        <div><b>MixMaster AI 0.1.2</b> — autonomous AI live-sound engineer for the Behringer X32.<br><span class="muted">Modes: Monitor only · Assisted · Autonomous · Sound check · Live performance · Emergency protection.</span></div>
+        <div><b>MixMaster AI 0.1.3</b> — autonomous AI live-sound engineer for the Behringer X32.<br><span class="muted">Modes: Monitor only · Assisted · Autonomous · Sound check · Live performance · Emergency protection.</span></div>
         <div><span class="tag ${S.link.connected && !S.sim ? 'green' : 'yellow'}">${S.link.connected && !S.sim ? 'physical console connected' : 'no physical X32 connected'}</span><br><span class="muted">Hardware validation status: see docs/TESTING.md and PROJECT_STATUS.md. Simulator runs are labelled "Simulator" throughout the UI and are never presented as physical-console results.</span></div>
       </div>
     </div></div>`;
