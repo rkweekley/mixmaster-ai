@@ -27,6 +27,17 @@ pub fn verify_channel(
     after: &ChannelAnalysis,
     now_ms: u64,
 ) -> Outcome {
+    if before.level_source != after.level_source {
+        return outcome(
+            false,
+            false,
+            format!(
+                "Measurement source changed ({} -> {}); cannot verify this adjustment.",
+                before.level_source, after.level_source
+            ),
+            now_ms,
+        );
+    }
     match rule {
         "feedback-retarget" => outcome(
             true,
@@ -74,14 +85,23 @@ pub fn verify_channel(
             outcome(
                 success,
                 revert,
-                format!(
-                    "Clipping {} (peak {:.1} -> {:.1} dBFS, {:.1}% -> {:.1}% at ceiling).",
-                    if success { "cleared" } else { "still present" },
-                    before.peak_db,
-                    after.peak_db,
-                    before.clip_ratio * 100.0,
-                    after.clip_ratio * 100.0
-                ),
+                if before.level_source == "osc-meter" {
+                    format!(
+                        "Clipping {} (console meter peak {:.1} -> {:.1} dBFS).",
+                        if success { "cleared" } else { "still present" },
+                        before.peak_db,
+                        after.peak_db
+                    )
+                } else {
+                    format!(
+                        "Clipping {} (peak {:.1} -> {:.1} dBFS, {:.1}% -> {:.1}% at ceiling).",
+                        if success { "cleared" } else { "still present" },
+                        before.peak_db,
+                        after.peak_db,
+                        before.clip_ratio * 100.0,
+                        after.clip_ratio * 100.0
+                    )
+                },
                 now_ms,
             )
         }
@@ -211,6 +231,29 @@ mod tests {
             confidence: 0.9,
             risk: Risk::Medium,
         }
+    }
+
+    #[test]
+    fn meter_clipping_note_does_not_claim_a_sample_percentage() {
+        let before = ChannelAnalysis::from_meter(1, -3.0, -0.2, true);
+        let after = ChannelAnalysis::from_meter(1, -9.0, -2.0, false);
+        let o = verify_channel("clipping", &adj(), &before, &after, 100);
+        assert!(o.verification.success);
+        assert!(o.verification.note.contains("console meter peak"), "{}", o.verification.note);
+        assert!(!o.verification.note.contains('%'), "{}", o.verification.note);
+    }
+
+    #[test]
+    fn verification_refuses_to_compare_mixed_measurement_sources() {
+        let audio = analyze(&mut SignalGen::sine(440.0, 0.5), 0.5);
+        let meter = ChannelAnalysis::from_meter(1, -6.0, -3.0, false);
+        let o = verify_channel("headroom", &adj(), &audio, &meter, 100);
+        assert!(!o.verification.success);
+        assert!(!o.revert);
+        assert!(o.verification.note.contains("Measurement source changed"), "{}", o.verification.note);
+        let o = verify_channel("headroom", &adj(), &meter, &audio, 100);
+        assert!(!o.verification.success);
+        assert!(o.verification.note.contains("Measurement source changed"), "{}", o.verification.note);
     }
 
     #[test]

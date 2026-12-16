@@ -158,6 +158,14 @@ impl Pipeline {
         self.role_overrides.insert(channel, role);
     }
 
+    /// Drop PCM-derived analyzers (used when capture is configured but its
+    /// frames have stopped) while keeping the network meter path alive.
+    pub fn clear_audio_analyzers(&mut self) {
+        self.analyzers.clear();
+        self.stereo = None;
+        self.last_stereo = None;
+    }
+
     /// Feed one block of mono samples for a 1-based input channel.
     pub fn push_audio(&mut self, channel: u8, samples: &[f32], sr: f32) {
         let an = self.analyzers.entry(channel).or_insert_with(|| ChannelAnalyzer::new(channel, sr));
@@ -202,17 +210,23 @@ impl Pipeline {
         // clipping rules still run. Audio analysis always wins when active.
         for lvl in &self.meter_levels {
             let peak = lvl.peak.max(0.0);
-            if peak <= 1e-6 {
-                continue;
-            }
             let has_active_audio = analyses
                 .iter()
                 .any(|(c, a)| *c == lvl.channel && a.active);
             if has_active_audio {
                 continue;
             }
-            let rms_db = (20.0 * lvl.rms.max(1e-12).log10()).max(dsp::DB_FLOOR);
-            let peak_db = (20.0 * peak.log10()).max(dsp::DB_FLOOR);
+            let rms = lvl.rms.max(0.0);
+            let rms_db = if rms > 0.0 {
+                (20.0 * rms.log10()).max(dsp::DB_FLOOR)
+            } else {
+                dsp::DB_FLOOR
+            };
+            let peak_db = if peak > 0.0 {
+                (20.0 * peak.log10()).max(dsp::DB_FLOOR)
+            } else {
+                dsp::DB_FLOOR
+            };
             let clipping = peak >= 1.0;
             let a = ChannelAnalysis::from_meter(lvl.channel, rms_db, peak_db, clipping);
             analyses.retain(|(c, _)| *c != lvl.channel);
@@ -498,8 +512,18 @@ mod tests {
         assert!(a.clipping);
         assert_eq!(a.level_source, "osc-meter");
         assert!((a.peak_db - 20.0f32 * 1.1f32.log10()).abs() < 0.1);
+        // Silent subscribed inputs are still represented (inactive), not dropped.
+        let quiet = p.last_analyses.get(&2).expect("silent meter channel retained");
+        assert!(!quiet.active);
+        assert_eq!(quiet.level_source, "osc-meter");
+        assert_eq!(quiet.peak_db, dsp::DB_FLOOR);
         // Headroom scoring runs off the meter-derived peak.
         assert!(r.health.categories.iter().any(|c| c.key == "headroom" && c.score < 30.0));
+
+        // A stale/absent meter stream clears meter-derived analyses on the next cycle.
+        p.push_meter_levels(Vec::new());
+        let _ = p.cycle(&mut console, 20_000, 8);
+        assert!(p.last_analyses.is_empty(), "stale meters must not leave analyses behind");
     }
 
     #[test]

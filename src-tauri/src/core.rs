@@ -418,7 +418,7 @@ impl Engine {
                 pipe.reset_measurements();
             }
             self.recs.clear();
-            self.log("info", "capture", "Audio capture stopped; analyses cleared (no measurements are shown without audio).");
+            self.log("info", "capture", "Audio capture stopped; PCM analyses cleared (network meter levels still apply when the console link is live).");
         }
     }
 
@@ -442,22 +442,14 @@ impl Engine {
     /// Reason autonomous adjustments are currently blocked, if any (spec §20):
     /// a lost console link, or a lost audio feed while capture is enabled. Only
     /// relevant when the active mode is allowed to apply changes unattended.
-    fn autonomy_block(&self) -> Option<&'static str> {
+    fn autonomy_block(&self, capture_live: bool, meters_live: bool) -> Option<&'static str> {
         if !self.mode.may_apply() {
             return None;
         }
         if !self.is_linked() {
             return Some("console connection lost");
         }
-        let meters_live = self
-            .link
-            .as_ref()
-            .map(|l| l.meter_fresh(now_ms(), 3000))
-            .unwrap_or(false);
-        if self.capture.is_some()
-            && !self.capture_health().map(|h| h.receiving).unwrap_or(false)
-            && !meters_live
-        {
+        if !capture_live && !meters_live {
             return Some("audio and meter feeds lost");
         }
         None
@@ -472,12 +464,12 @@ impl Engine {
                 self.log(
                     "error",
                     "safety",
-                    format!("Autonomous adjustments halted: {reason}. No automatic changes will be made until the console and audio feed are restored."),
+                    format!("Autonomous adjustments halted: {reason}. No automatic changes will be made until the console and measurement feed are restored."),
                 );
             }
             (None, Some(_)) => {
                 self.autonomy_halted = None;
-                self.log("info", "safety", "Console and audio feed restored — autonomous adjustments resumed.");
+                self.log("info", "safety", "Console and measurement feed restored — autonomous adjustments resumed.");
             }
             _ => {}
         }
@@ -493,10 +485,6 @@ impl Engine {
         // Spec §20: if the console link or audio feed is lost while the mode may
         // apply changes unattended, degrade to Monitor Only for this cycle so no
         // automatic adjustment is made from stale measurements, and notify.
-        let block = self.autonomy_block();
-        let effective_mode = if block.is_some() { Mode::MonitorOnly } else { self.mode };
-        let tx = self.send_tx.clone();
-        let pipe_arc = self.pipeline.clone();
         // Console network signal data (no audio capture needed): per-channel
         // levels accumulated from `/meters/1` OSC blobs, ignored when stale.
         let meter_levels = self
@@ -505,9 +493,22 @@ impl Engine {
             .filter(|l| l.is_connected())
             .map(|l| l.drain_meter_levels(now, 3000))
             .unwrap_or_default();
+        let meters_live = !meter_levels.is_empty();
+        let capture_configured = self.capture.is_some();
+        let capture_live = capture_configured
+            && self.capture_health().map(|h| h.receiving).unwrap_or(false);
+        let block = self.autonomy_block(capture_live, meters_live);
+        let effective_mode = if block.is_some() { Mode::MonitorOnly } else { self.mode };
+        let tx = self.send_tx.clone();
+        let pipe_arc = self.pipeline.clone();
         let (health, decision, applied, verification, reverted, console_error, analyses, roles, stereo) = {
             let mut pipe = pipe_arc.lock().unwrap();
             pipe.mode = effective_mode;
+            if capture_configured && !capture_live {
+                // Capture is configured but its frames stopped: never let the
+                // analyzer's last PCM snapshots masquerade as live evidence.
+                pipe.clear_audio_analyzers();
+            }
             pipe.push_meter_levels(meter_levels);
             let mut bridge = BridgeConsole { state: self.mirror.clone(), tx };
             let report = pipe.cycle(&mut bridge, now, 8);
@@ -821,7 +822,11 @@ impl Engine {
             .unwrap_or_default();
         let mut notes = Vec::new();
         if self.capture.is_none() {
-            notes.push("No audio capture is running: channel analyses are unavailable.".to_string());
+            if analyses.values().any(|a| a.level_source == "osc-meter") {
+                notes.push("No audio capture is running: analyses come from console network meters only (no spectrum, feedback or room measurements).".to_string());
+            } else {
+                notes.push("No audio capture is running and no console meter data is available: channel analyses are unavailable.".to_string());
+            }
         }
         let overall_health = health.as_ref().map(|h| h.overall).unwrap_or(0.0);
         reasoning::MixContext {
@@ -1318,7 +1323,17 @@ impl Engine {
             },
             "capture": capture_json,
             "autonomyHalted": self.autonomy_halted,
-            "health": if receiving_audio { health } else { None },
+            // Health may be derived from network meters when no capture device is
+            // configured. The per-channel `levelSource` tells the UI which feed
+            // produced each analysis; never suppress meter-derived health just
+            // because PCM capture is absent.
+            "health": if receiving_audio
+                || analyses.values().any(|a| a.level_source == "osc-meter")
+            {
+                health
+            } else {
+                None
+            },
             "stereo": stereo,
             "recommendations": recommendations,
             "dropped": self.dropped.iter().map(|(r, why)| json!({"rule": r, "reason": why})).collect::<Vec<_>>(),
@@ -1498,18 +1513,32 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn no_capture_means_no_fake_measurements() {
+    async fn no_capture_health_is_network_meter_sourced_only() {
         let (mut e, _sim) = connected_engine().await;
         let snap = e.snapshot();
         assert_eq!(snap["capture"]["active"], false);
         assert!(snap["health"].is_null());
         for ch in snap["console"]["channels"].as_array().unwrap() {
-            assert!(ch["analysis"].is_null(), "analysis must be null without capture");
+            assert!(ch["analysis"].is_null(), "analysis must be null before a cycle");
             assert!(ch["role"].is_string());
         }
+        // Let the /meters/1 subscription deliver a frame before cycling.
+        tokio::time::sleep(std::time::Duration::from_millis(150)).await;
         e.cycle().unwrap();
         let snap2 = e.snapshot();
-        assert!(snap2["health"].is_null(), "cycle without audio must not create health numbers");
+        assert!(!snap2["health"].is_null(), "meter-only level health should be exposed");
+        let mut sourced = 0;
+        for ch in snap2["console"]["channels"].as_array().unwrap() {
+            if let Some(a) = ch["analysis"].as_object() {
+                assert_eq!(
+                    a.get("levelSource").and_then(|v| v.as_str()),
+                    Some("osc-meter"),
+                    "no capture means every analysis must come from the console meter"
+                );
+                sourced += 1;
+            }
+        }
+        assert!(sourced > 0, "simulator meters should have produced analyses");
         assert_eq!(snap2["link"]["connected"], true);
         assert_eq!(snap2["sim"], true);
     }
@@ -1662,11 +1691,11 @@ mod tests {
         // non-applying mode there is nothing to block.
         let mut e = Engine::new(None);
         e.mode = Mode::Autonomous;
-        assert_eq!(e.autonomy_block(), Some("console connection lost"));
+        assert_eq!(e.autonomy_block(false, false), Some("console connection lost"));
         e.mode = Mode::MonitorOnly;
-        assert_eq!(e.autonomy_block(), None);
+        assert_eq!(e.autonomy_block(false, false), None);
         e.mode = Mode::Assisted;
-        assert_eq!(e.autonomy_block(), None);
+        assert_eq!(e.autonomy_block(false, false), None);
     }
 
     #[tokio::test]

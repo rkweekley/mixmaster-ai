@@ -123,13 +123,15 @@ pub async fn spawn_with_state(port: u16, state: Arc<RwLock<ConsoleState>>) -> st
                         // `/meters/1` shape: 96 LE floats — 32 input channel post-fader
                         // levels, 32 gate gain reductions, 32 dynamics gain reductions.
                         // Demo levels are derived from the model so the network-side
-                        // signal path works without audio capture (unity fader = 1.0).
+                        // signal path works without audio capture. A fader position
+                        // is not a signal measurement: unity fader means a nominal
+                        // programme level 12 dB below full scale, not 0 dBFS.
                         let g = st.read().await;
                         let mut vals = vec![0.0f32; 96];
                         for (i, v) in vals.iter_mut().take(32).enumerate() {
                             if let Some(ch) = g.channels.get(i) {
                                 if !ch.muted {
-                                    let db = ch.db.clamp(-90.0, 10.0);
+                                    let db = (ch.db - 12.0).clamp(-90.0, 0.0);
                                     *v = 10f32.powf(db / 20.0);
                                 }
                             }

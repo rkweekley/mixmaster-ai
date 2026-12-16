@@ -51,10 +51,17 @@ pub fn evaluate(analyses: &[ChannelAnalysis], stereo: Option<&StereoAnalysis>) -
         for a in &active {
             if a.clipping {
                 any_clip = true;
-                hr_findings.push(format!(
-                    "Channel {} is clipping (peak {:.1} dBFS, {:.1}% of samples at ceiling).",
-                    a.index, a.peak_db, a.clip_ratio * 100.0
-                ));
+                if a.level_source == "osc-meter" {
+                    hr_findings.push(format!(
+                        "Channel {} is clipping (console meter peak {:.1} dBFS).",
+                        a.index, a.peak_db
+                    ));
+                } else {
+                    hr_findings.push(format!(
+                        "Channel {} is clipping (peak {:.1} dBFS, {:.1}% of samples at ceiling).",
+                        a.index, a.peak_db, a.clip_ratio * 100.0
+                    ));
+                }
             }
             if a.peak_db > worst_peak {
                 worst_peak = a.peak_db;

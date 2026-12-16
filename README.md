@@ -9,7 +9,7 @@ Native **Rust** backend (9 workspace crates) + **Tauri 2** desktop shell with a 
 ## Features
 
 - **X32 connectivity** — UDP/OSC link with `/xremote` lease renewal, full state sync, read-back verification, automatic reconnect, and a deterministic console simulator (`x32-sim`).
-- **Multichannel audio capture** — cpal input stream (F32/I16/U16), X32-USB channel map, bounded block queue with dropped-block counters, capture health freshness check. No synthesized audio in production paths; with no capture the UI shows "no measurements", never fake meters.
+- **Multichannel audio capture** — cpal input stream (F32/I16/U16), X32-USB channel map, bounded block queue with dropped-block counters, capture health freshness check. No synthesized audio in production paths; with no capture, level rules run from real X32 `/meters/1` replies (tagged `levelSource: "osc-meter"`) and spectral/room panels show "no measurements" rather than synthetic data.
 - **Real DSP** — RMS/peak/crest/clipping, noise floor/SNR, 8-band balance, 64-band log spectrum, centroid/flatness/rolloff, sibilance/harshness/mud/bass shares, cepstral pitch, transient rate, sustained narrowband feedback detection, stereo correlation/width/balance.
 - **Mixing intelligence** — measured channel-role classification (with operator override), 5-category Mix Health Score, rules engine for clipping, headroom, feedback, HPF, mud/sibilance/harshness.
 - **Safety-first control** — every change is a typed `Param` from a fixed enum; phantom power, input/output routing, clock and firmware are **unrepresentable**. Range/step/rate/cumulative limits, journaled previous values, verification and auto-revert.

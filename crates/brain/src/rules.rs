@@ -173,11 +173,18 @@ pub fn generate(
                 param: Param::FaderDb { channel: ch },
                 from: s.fader_db,
                 to,
-                reason: format!(
-                    "Channel {ch} is clipping: peak {:.1} dBFS with {:.1}% of samples at the ceiling. Reduce input gain via the channel fader.",
-                    a.peak_db,
-                    a.clip_ratio * 100.0
-                ),
+                reason: if a.level_source == "osc-meter" {
+                    format!(
+                        "Channel {ch} is clipping: console meter peak {:.1} dBFS. Reduce input gain via the channel fader.",
+                        a.peak_db
+                    )
+                } else {
+                    format!(
+                        "Channel {ch} is clipping: peak {:.1} dBFS with {:.1}% of samples at the ceiling. Reduce input gain via the channel fader.",
+                        a.peak_db,
+                        a.clip_ratio * 100.0
+                    )
+                },
                 expected_effect: format!(
                     "Lower the peak by {:.1} dB, clearing the clipped samples and restoring headroom.",
                     s.fader_db - to

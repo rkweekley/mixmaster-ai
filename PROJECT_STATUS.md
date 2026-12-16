@@ -55,7 +55,7 @@ Last updated: **2026-12-15**.
 
 ## Known issues / limitations
 
-- Without audio capture, measurement panels stay empty by design (no simulated meters); a workstation with no input device cannot show analysis — use hardware or a real loopback input.
+- Without audio capture, level/headroom/clipping analysis still runs from the console's `/meters/1` network replies (`levelSource: "osc-meter"`), so Overview/health and clipping rules work with no input device. Spectrum, feedback and room measurement panels stay empty by design (no simulated audio); those require a real capture device or loopback input.
 - Bus audio metering is absent unless bus outputs are routed into the capture card (bus view shows console state and feeder mapping instead).
 - The EQ curve display is an estimate of the current band parameters (visual aid for dragging), not a measured transfer function; the spectrum is measured.
 - Room diagnosis uses operator-entered absorption coefficients for Sabine RT60 unless a measured RT60 is imported.
