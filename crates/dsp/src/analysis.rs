@@ -111,6 +111,9 @@ pub struct ChannelAnalysis {
     pub spectrum: Vec<f32>,
     pub feedback: Vec<FeedbackPeak>,
     pub updated_ms: u64,
+    /// Origin of the level measurements: "audio" (captured PCM), "osc-meter"
+    /// (console `/meters` over the network, no spectral data), or "none".
+    pub level_source: String,
 }
 
 impl ChannelAnalysis {
@@ -142,7 +145,23 @@ impl ChannelAnalysis {
             spectrum: vec![DB_FLOOR; SPECTRUM_BANDS],
             feedback: Vec::new(),
             updated_ms: 0,
+            level_source: "none".into(),
         }
+    }
+
+    /// Signal analysis from console network meters alone: no audio capture, no
+    /// spectrum. Headroom and clipping rules only need RMS/peak, so they work
+    /// over OSC when the USB card is absent or remote from this host.
+    pub fn from_meter(index: u8, rms_db: f32, peak_db: f32, clipping: bool) -> Self {
+        let mut a = Self::inactive(index);
+        a.active = peak_db > ACTIVE_PEAK_DB;
+        a.rms_db = rms_db.max(DB_FLOOR);
+        a.peak_db = peak_db.max(DB_FLOOR);
+        a.crest_db = (a.peak_db - a.rms_db).max(0.0);
+        a.clipping = clipping;
+        a.clip_ratio = if clipping { 1.0 } else { 0.0 };
+        a.level_source = "osc-meter".into();
+        a
     }
 }
 
@@ -419,6 +438,7 @@ impl ChannelAnalyzer {
         out.dc_offset = mean_dc;
         out.transient_rate = if window_secs > 0.0 { onsets as f32 / window_secs } else { 0.0 };
         out.active = peak_db > ACTIVE_PEAK_DB;
+        out.level_source = "audio".into();
 
         if !out.active {
             // Spectrum is still informative (noise), but tonal features are meaningless.

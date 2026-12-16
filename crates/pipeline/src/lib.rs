@@ -93,6 +93,9 @@ pub struct Pipeline {
     last_analyses: std::collections::BTreeMap<u8, ChannelAnalysis>,
     last_stereo: Option<StereoAnalysis>,
     last_roles: std::collections::HashMap<u8, Role>,
+    /// Latest network-side meter frame (`/meters/1`), used as the signal
+    /// source for channels with no captured audio.
+    meter_levels: Vec<x32::meters::MeterLevel>,
 }
 
 impl Pipeline {
@@ -109,7 +112,14 @@ impl Pipeline {
             last_analyses: Default::default(),
             last_stereo: None,
             last_roles: Default::default(),
+            meter_levels: Vec::new(),
         }
+    }
+
+    /// Supply the latest console meter levels. Passing an empty slice marks the
+    /// meter stream stale so meter-derived analyses disappear next cycle.
+    pub fn push_meter_levels(&mut self, levels: Vec<x32::meters::MeterLevel>) {
+        self.meter_levels = levels;
     }
 
     /// Per-channel analysis from the most recent cycle (for the UI meters,
@@ -136,6 +146,7 @@ impl Pipeline {
         self.analyzers.clear();
         self.stereo = None;
         self.last_analyses.clear();
+        self.meter_levels.clear();
         self.last_stereo = None;
         self.last_roles.clear();
         self.pending = None;
@@ -185,6 +196,30 @@ impl Pipeline {
             let a = an.analyze();
             analyses.push((*ch, a));
         }
+        // No captured audio on a channel (no USB card / remote host / silent
+        // capture) but the console's `/meters/1` frame carries live levels:
+        // derive peak/RMS/clipping analysis from the network so headroom and
+        // clipping rules still run. Audio analysis always wins when active.
+        for lvl in &self.meter_levels {
+            let peak = lvl.peak.max(0.0);
+            if peak <= 1e-6 {
+                continue;
+            }
+            let has_active_audio = analyses
+                .iter()
+                .any(|(c, a)| *c == lvl.channel && a.active);
+            if has_active_audio {
+                continue;
+            }
+            let rms_db = (20.0 * lvl.rms.max(1e-12).log10()).max(dsp::DB_FLOOR);
+            let peak_db = (20.0 * peak.log10()).max(dsp::DB_FLOOR);
+            let clipping = peak >= 1.0;
+            let a = ChannelAnalysis::from_meter(lvl.channel, rms_db, peak_db, clipping);
+            analyses.retain(|(c, _)| *c != lvl.channel);
+            analyses.push((lvl.channel, a));
+        }
+        analyses.sort_by_key(|(c, _)| *c);
+
         let stereo_now = self.stereo.as_mut().map(|s| s.analyze());
         self.last_analyses = analyses.iter().map(|(ch, a)| (*ch, a.clone())).collect();
         self.last_stereo = stereo_now.clone();
@@ -446,6 +481,25 @@ mod tests {
         assert!((console.state.channels[0].db - fader_before).abs() < 1e-4);
         assert!(p.store.adjustments(10).unwrap().is_empty());
         assert!(p.store.latest_snapshot("baseline").unwrap().is_none());
+    }
+
+    #[test]
+    fn osc_meter_levels_drive_clipping_analysis_without_captured_audio() {
+        // No `push_audio` at all: the only signal input is the network side
+        // (`/meters/1` frame decoded into MeterBank levels).
+        let (mut p, mut console) = setup(Mode::MonitorOnly);
+        p.push_meter_levels(vec![
+            x32::meters::MeterLevel { channel: 1, rms: 0.5, peak: 1.1 },
+            x32::meters::MeterLevel { channel: 2, rms: 0.0, peak: 0.0 },
+        ]);
+        let r = p.cycle(&mut console, 10_000, 8);
+        let a = p.last_analyses.get(&1).expect("meter-derived analysis");
+        assert!(a.active);
+        assert!(a.clipping);
+        assert_eq!(a.level_source, "osc-meter");
+        assert!((a.peak_db - 20.0f32 * 1.1f32.log10()).abs() < 0.1);
+        // Headroom scoring runs off the meter-derived peak.
+        assert!(r.health.categories.iter().any(|c| c.key == "headroom" && c.score < 30.0));
     }
 
     #[test]

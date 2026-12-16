@@ -9,6 +9,7 @@
 //!   subscription after ~10 s without it);
 //! * queries are pipelined with a bounded window; nothing here floods the console.
 
+use crate::meters::{MeterBank, MeterLevel};
 use crate::model::{ConsoleState, XInfo};
 use crate::osc::{decode_packet, encode, Message, Value};
 use crate::params;
@@ -21,6 +22,10 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::net::UdpSocket;
 use tokio::sync::{oneshot, Mutex, RwLock};
 use tokio::task::JoinHandle;
+
+/// No OSC reply for this long means the link is considered down even if the
+/// socket still claims connected (console powered off / cable pulled / lease evicted).
+pub const LINK_STALE_MS: u64 = 6000;
 
 pub fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
@@ -51,6 +56,12 @@ pub struct LinkStats {
     pub xremote_sent: u64,
     pub last_reply_ms: u64,
     pub last_xremote_ms: u64,
+    /// `/meters/*` blobs received (network-side signal data).
+    pub meter_frames: u64,
+    /// `/meters/1` subscription requests sent (renewed every ~4 s).
+    pub meter_requests: u64,
+    /// Timestamp of the last meter blob from the console.
+    pub last_meter_ms: u64,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -69,6 +80,7 @@ pub struct X32Link {
     pending: Arc<Mutex<HashMap<String, Vec<oneshot::Sender<Message>>>>>,
     pub state: Arc<RwLock<ConsoleState>>,
     stats: Arc<StdMutex<LinkStats>>,
+    meters: Arc<StdMutex<MeterBank>>,
     connected: Arc<AtomicBool>,
     pub sim: bool,
     settle_ms: u64,
@@ -87,6 +99,7 @@ impl X32Link {
         sock.connect(remote).await?;
         let pending: Arc<Mutex<HashMap<String, Vec<oneshot::Sender<Message>>>>> = Arc::new(Mutex::new(HashMap::new()));
         let stats = Arc::new(StdMutex::new(LinkStats::default()));
+        let meters = Arc::new(StdMutex::new(MeterBank::new()));
         let connected = Arc::new(AtomicBool::new(false));
 
         let rx_task = {
@@ -94,12 +107,26 @@ impl X32Link {
             let pending = pending.clone();
             let state = state.clone();
             let stats = stats.clone();
+            let meters = meters.clone();
             tokio::spawn(async move {
-                let mut buf = [0u8; 8192];
+                let mut buf = [0u8; 16384];
                 loop {
                     match sock.recv(&mut buf).await {
                         Ok(n) => {
                             for m in decode_packet(&buf[..n]) {
+                                if let Some(vals) = crate::meters::parse_reply(&m) {
+                                    let at = now_ms();
+                                    if let Ok(mut bank) = meters.lock() {
+                                        bank.ingest(&m.addr, &vals, at);
+                                    }
+                                    if let Ok(mut s) = stats.lock() {
+                                        s.updates += 1;
+                                        s.meter_frames += 1;
+                                        s.last_meter_ms = at;
+                                        s.last_reply_ms = at;
+                                    }
+                                    continue;
+                                }
                                 let mut delivered = false;
                                 {
                                     let mut p = pending.lock().await;
@@ -137,6 +164,7 @@ impl X32Link {
             pending,
             state,
             stats,
+            meters,
             connected,
             sim,
             settle_ms: if sim { 8 } else { 30 },
@@ -207,6 +235,29 @@ impl X32Link {
             })
         };
         link.tasks.push(xremote_task);
+
+        // Meter subscription: the console streams `/meters/1` for ~10 s per
+        // request, so renew every 4 s. Meter blobs are signal data over the
+        // network and require no audio capture.
+        let meter_task = {
+            let sock = link.sock.clone();
+            let stats = link.stats.clone();
+            let connected = link.connected.clone();
+            tokio::spawn(async move {
+                loop {
+                    if connected.load(Ordering::SeqCst) {
+                        let msg = Message::with("/meters", vec![Value::Str("meters/1".into())]);
+                        if sock.send(&encode(&msg)).await.is_ok() {
+                            if let Ok(mut s) = stats.lock() {
+                                s.meter_requests += 1;
+                            }
+                        }
+                    }
+                    tokio::time::sleep(Duration::from_millis(4000)).await;
+                }
+            })
+        };
+        link.tasks.push(meter_task);
         Ok(link)
     }
 
@@ -214,8 +265,30 @@ impl X32Link {
         self.remote
     }
 
+    /// Link liveness is reply-based, not "we once connected": a console that
+    /// stops answering (powered off, cable pulled, another client evicted our
+    /// `/xremote` lease) must not keep reporting linked forever.
     pub fn is_connected(&self) -> bool {
-        self.connected.load(Ordering::SeqCst)
+        if !self.connected.load(Ordering::SeqCst) {
+            return false;
+        }
+        match self.stats.lock() {
+            Ok(s) => s.last_reply_ms != 0 && now_ms().saturating_sub(s.last_reply_ms) <= LINK_STALE_MS,
+            Err(_) => false,
+        }
+    }
+
+    /// Flush accumulated console meter values (RMS/peak per input channel).
+    /// Returns empty when the meter stream is stale so nothing acts on old data.
+    pub fn drain_meter_levels(&self, now_ms: u64, max_age_ms: u64) -> Vec<MeterLevel> {
+        match self.meters.lock() {
+            Ok(mut bank) => bank.drain(now_ms, max_age_ms),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    pub fn meter_fresh(&self, now_ms: u64, max_age_ms: u64) -> bool {
+        self.meters.lock().map(|b| b.fresh(now_ms, max_age_ms)).unwrap_or(false)
     }
 
     pub fn stats(&self) -> LinkStats {

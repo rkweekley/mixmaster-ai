@@ -19,13 +19,15 @@ The X32's USB card exposes the console's **Card Out** channels as a USB audio in
 1. Connect the console's USB port to the PC and confirm the device appears:
    - **Settings → Audio capture → Refresh devices**. The entry should be flagged "looks like X32 USB".
    - Linux: `arecord -l` / `aplay -l` should list the X-USB card.
-2. On the console route what you want measured to the card: **Routing → Card Out**. The default card output order is typically card 1..32 ↔ console channels/buses 1..32 (X32-USB) or 1..8 on X-USB (8-channel card).
+2. On the console route what you want measured to the card: **Routing → Card Out**. The X32 USB card (X-USB/X-USB2) exposes 32 card outputs; the default order is typically card 1..32 ↔ console channels/buses 1..32.
 3. In MixMaster AI set:
    - **Console strips mapped from device channels 1..N** = number of card channels carrying console inputs (commonly 16 or 32).
    - If you route **Main LR** to two card channels, tick the checkbox and enter those **0-based device channel indices** (e.g. card out 31/32 on a 32-channel X-USB card → `30` and `31`).
 4. Press **Start capture**. The top bar pill must read **Audio live**; Settings shows the device name, sample rate, block count and dropped-block counter. If the pill reads "Waiting for audio", the stream is open but no callbacks have arrived in the last 2 s — check routing/sample-rate conflicts with other audio software.
 
-Expected mapping: console strip `n` → device channel `n-1`; virtual strips 33/34 = Main L/R when mapped. MixMaster does **not** synthesize audio: if the device is busy, missing, or has fewer channels than the map requires, capture fails with a visible error and all measurement panels stay empty.
+Expected mapping: console strip `n` → device channel `n-1`; virtual strips 33/34 = Main L/R when mapped. MixMaster does **not** synthesize audio: if the device is busy, missing, or has fewer channels than the map requires, capture fails with a visible error.
+
+**Network-only level monitoring (no USB capture):** after connecting to the console, MixMaster subscribes to `/meters/1` over OSC every ~4 s. The returned blob carries per-channel input levels, from which the pipeline derives RMS/peak/clipping analysis (tagged `levelSource: "osc-meter"`) and runs the headroom and clipping rules even when no capture device is started (or when audio capture has been lost but meters are flowing). Spectral, feedback and room analysis still require captured PCM. The link is considered live only while OSC replies arrive within 6 s.
 
 ## 3. First run with hardware
 

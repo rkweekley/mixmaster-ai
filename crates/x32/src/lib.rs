@@ -4,6 +4,7 @@
 
 pub mod client;
 pub mod fader;
+pub mod meters;
 pub mod model;
 pub mod osc;
 pub mod params;

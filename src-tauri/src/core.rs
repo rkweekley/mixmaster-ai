@@ -449,8 +449,16 @@ impl Engine {
         if !self.is_linked() {
             return Some("console connection lost");
         }
-        if self.capture.is_some() && !self.capture_health().map(|h| h.receiving).unwrap_or(false) {
-            return Some("audio feed lost");
+        let meters_live = self
+            .link
+            .as_ref()
+            .map(|l| l.meter_fresh(now_ms(), 3000))
+            .unwrap_or(false);
+        if self.capture.is_some()
+            && !self.capture_health().map(|h| h.receiving).unwrap_or(false)
+            && !meters_live
+        {
+            return Some("audio and meter feeds lost");
         }
         None
     }
@@ -489,9 +497,18 @@ impl Engine {
         let effective_mode = if block.is_some() { Mode::MonitorOnly } else { self.mode };
         let tx = self.send_tx.clone();
         let pipe_arc = self.pipeline.clone();
+        // Console network signal data (no audio capture needed): per-channel
+        // levels accumulated from `/meters/1` OSC blobs, ignored when stale.
+        let meter_levels = self
+            .link
+            .as_ref()
+            .filter(|l| l.is_connected())
+            .map(|l| l.drain_meter_levels(now, 3000))
+            .unwrap_or_default();
         let (health, decision, applied, verification, reverted, console_error, analyses, roles, stereo) = {
             let mut pipe = pipe_arc.lock().unwrap();
             pipe.mode = effective_mode;
+            pipe.push_meter_levels(meter_levels);
             let mut bridge = BridgeConsole { state: self.mirror.clone(), tx };
             let report = pipe.cycle(&mut bridge, now, 8);
             self.mirror = bridge.state;

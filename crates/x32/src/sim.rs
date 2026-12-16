@@ -119,18 +119,22 @@ pub async fn spawn_with_state(port: u16, state: Arc<RwLock<ConsoleState>>) -> st
                         let _ = sock.send_to(&encode(&reply), src).await;
                     }
                     "/xremote" | "/xremote_stop" | "/subscribe" => {}
-                    "/meters" => {
-                        // 40 floats of silence is a valid reply; this build does not expose
-                        // console meters over the simulator (audio analysis is the source of
-                        // level information in demo mode).
-                        let mut blob = Vec::new();
-                        blob.extend_from_slice(&(4i32 + 4i32 * 40).to_be_bytes());
-                        blob.extend_from_slice(&40i32.to_le_bytes());
-                        let zeros: Vec<f32> = vec![0.0; 40];
-                        for z in &zeros {
-                            blob.extend_from_slice(&z.to_le_bytes());
+                    addr if addr == "/meters" || addr.starts_with("/meters/") => {
+                        // `/meters/1` shape: 96 LE floats — 32 input channel post-fader
+                        // levels, 32 gate gain reductions, 32 dynamics gain reductions.
+                        // Demo levels are derived from the model so the network-side
+                        // signal path works without audio capture (unity fader = 1.0).
+                        let g = st.read().await;
+                        let mut vals = vec![0.0f32; 96];
+                        for (i, v) in vals.iter_mut().take(32).enumerate() {
+                            if let Some(ch) = g.channels.get(i) {
+                                if !ch.muted {
+                                    let db = ch.db.clamp(-90.0, 10.0);
+                                    *v = 10f32.powf(db / 20.0);
+                                }
+                            }
                         }
-                        let reply = Message::with("/meters", vec![Value::Blob(blob)]);
+                        let reply = Message::with("/meters/1", vec![Value::Blob(crate::meters::encode_blob(&vals))]);
                         let _ = sock.send_to(&encode(&reply), src).await;
                     }
                     _ => {
