@@ -5,12 +5,13 @@ Last updated: **2026-12-15**.
 
 ## Current phase
 
-**Phase 7 — Final product.** Application, UI, documentation and automated tests are complete; the desktop bundle build is being verified. **Open blocker for "production-ready": physical-X32 validation (see below).** Everything has been built and tested against the bundled X32 simulator and real DSP on generated test audio.
+**Phase 7 — Final product.** Application, UI, documentation and automated tests are complete; desktop bundles are built (Windows NSIS installer + Linux .deb) and the Windows installer was installed and verified on the host. **Open blocker for "production-ready": physical-X32 validation (see below).** Everything has been built and tested against the bundled X32 simulator and real DSP on generated test audio.
 
 ## Build status
 
 - Backend: `cargo build --workspace` OK · `cargo test --workspace` → **106 passed, 0 failed**
 - App shell: `cd src-tauri && cargo check` OK · `cargo test` → **8 passed, 0 failed**
+- Windows installer: **built and install-tested** — `MixMaster AI_0.1.0_x64-setup.exe` (3.26 MiB, NSIS x64; built on the Windows host with Rust 1.100.1 + VS Build Tools 2022 + Node). Silent install exited 0, placed `mixmaster-app.exe` + `uninstall.exe` in `%LOCALAPPDATA%\MixMaster AI`, created Start Menu and Desktop shortcuts; uninstaller registered. Copy on the Desktop at `C:\Users\Ryan\Desktop\MixMaster AI_0.1.0_x64-setup.exe`. Build copy: `C:\Users\Ryan\mixmaster-ai-build`.
 - Desktop release + deb bundle: **built** — `src-tauri/target/release/bundle/deb/MixMaster AI_0.1.0_amd64.deb` (5.21 MiB; Debian package `mix-master-ai` 0.1.0 amd64; depends `libwebkit2gtk-4.1-0`, `libgtk-3-0`, `libasound2`; installs `/usr/bin/mixmaster-app`, desktop entry, icons). Built with `npx @tauri-apps/cli@^2 build --bundles deb`; application binary at `src-tauri/target/release/mixmaster-app`. Not yet installed/launched on a clean desktop (no display in this environment).
 - UI: renders all 10 views + Live overlay with no script errors in browser QA; no horizontal overflow down to 780 px width
 
@@ -43,7 +44,7 @@ Last updated: **2026-12-15**.
 
 1. **Physical hardware validation** (blocker for real-world claims): connect a real X32 + X32-USB card and run the HARDWARE_SETUP.md checklist. None of these are verified on hardware yet:
    - link sync/state sync latency, real write round-trips, capture on the X32-USB device, Main LR mapping agreement, real feedback event, connection-loss reconnect, 30-minute stability, clean-machine install/launch.
-2. Clean-machine install/launch of the built `.deb` (bundle itself is built; launch requires a desktop display).
+2. Clean-machine app launch/GUI smoke test on each target OS (Windows installer install verified; GUI launch not exercised here; Linux binary starts under Xvfb).
 3. Windows/macOS installers (optional; Tauri config already in place).
 4. Not writable by design (documented in USER_GUIDE): solo, EQ bypass/type, gate parameters, FX editing, console scene recall.
 

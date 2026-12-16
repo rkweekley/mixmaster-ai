@@ -36,6 +36,16 @@ cd src-tauri && cargo run
 
 In the app: **Settings → Console connection** → host `127.0.0.1`, port `10023`, tick *Connect to simulator* → **Connect**. Then **Settings → Audio capture** → scan devices and **Start capture** (needs a real input device — an X32 USB card on hardware, or any loopback/input on a workstation).
 
+## Install (no Rust toolchain required on the target machine)
+
+Installers are produced by `npx @tauri-apps/cli@^2 build` and bundle the app binary, UI assets and icons.
+
+**Windows** — run the NSIS installer (`MixMaster AI_0.1.0_x64-setup.exe`) from `src-tauri/target/release/bundle/nsis/`; it installs per-user under `%LOCALAPPDATA%\MixMaster AI`, creates Start Menu and desktop shortcuts, and registers an uninstaller. WebView2 Runtime is required (preinstalled on Windows 11; the installer can fetch it on older Windows).
+
+**Debian / Ubuntu** — `sudo apt install "./MixMaster AI_0.1.0_amd64.deb"` from `src-tauri/target/release/bundle/deb/`; runtime deps (`libwebkit2gtk-4.1-0`, `libgtk-3-0`, `libasound2`) come from apt. Launch from the application menu or `mixmaster-app`. Remove with `sudo apt remove mix-master-ai` (data in `~/.local/share/mixmaster-ai`).
+
+**From source** — `cd src-tauri && cargo install --path .` installs the release binary to `~/.cargo/bin/mixmaster-app` (needs the platform build deps in [DEVELOPMENT.md](DEVELOPMENT.md)); `cargo run` in `src-tauri/` runs it without installing.
+
 ## Repository layout
 
 ```
