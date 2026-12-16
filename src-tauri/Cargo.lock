@@ -200,7 +200,7 @@ dependencies = [
 
 [[package]]
 name = "brain"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "dsp",
  "serde",
@@ -282,7 +282,7 @@ dependencies = [
 
 [[package]]
 name = "capture"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "cpal",
  "serde",
@@ -764,7 +764,7 @@ dependencies = [
 
 [[package]]
 name = "dsp"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "rustfft",
  "serde",
@@ -825,7 +825,7 @@ checksum = "4ef6b89e5b37196644d8796de5268852ff179b44e96276cf4290264843743bb7"
 
 [[package]]
 name = "engine"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "brain",
  "dsp",
@@ -1930,7 +1930,7 @@ dependencies = [
 
 [[package]]
 name = "mixmaster-app"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "brain",
  "capture",
@@ -2456,7 +2456,7 @@ checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "pipeline"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "brain",
  "dsp",
@@ -2585,7 +2585,7 @@ checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
 
 [[package]]
 name = "reasoning"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "brain",
  "serde",
@@ -2677,7 +2677,7 @@ dependencies = [
 
 [[package]]
 name = "room"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -3046,7 +3046,7 @@ checksum = "ff7589a1859b09232522bb9edf076ca7fcf14ded96685d3fa629db73023ffbb7"
 
 [[package]]
 name = "store"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "brain",
  "rusqlite",
@@ -4496,7 +4496,7 @@ dependencies = [
 
 [[package]]
 name = "x32"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "futures",
  "serde",

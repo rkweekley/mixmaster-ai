@@ -84,7 +84,7 @@ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
 name = "brain"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "dsp",
  "serde",
@@ -104,7 +104,7 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
 name = "capture"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "cpal",
  "serde",
@@ -223,7 +223,7 @@ checksum = "0c87e182de0887fd5361989c677c4e8f5000cd9491d6d563161a8f3a5519fc7f"
 
 [[package]]
 name = "dsp"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "rustfft",
  "serde",
@@ -237,7 +237,7 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
 name = "engine"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "brain",
  "dsp",
@@ -701,7 +701,7 @@ checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "pipeline"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "brain",
  "dsp",
@@ -762,7 +762,7 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "reasoning"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "brain",
  "serde",
@@ -801,7 +801,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "room"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "dsp",
  "serde",
@@ -947,7 +947,7 @@ dependencies = [
 
 [[package]]
 name = "store"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "brain",
  "rusqlite",
@@ -1410,7 +1410,7 @@ dependencies = [
 
 [[package]]
 name = "x32"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "futures",
  "serde",

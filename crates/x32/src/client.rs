@@ -25,7 +25,7 @@ use tokio::task::JoinHandle;
 
 /// No OSC reply for this long means the link is considered down even if the
 /// socket still claims connected (console powered off / cable pulled / lease evicted).
-pub const LINK_STALE_MS: u64 = 6000;
+pub const LINK_STALE_MS: u64 = 8000;
 
 pub fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
@@ -258,6 +258,36 @@ impl X32Link {
             })
         };
         link.tasks.push(meter_task);
+
+        // Liveness heartbeat. Meter blobs normally prove the link is alive, but
+        // they can pause (console firmware, another client's subscription, a
+        // dropped lease) while the console is still reachable. Without an
+        // active probe a false "disconnected" would trigger the reconnect loop
+        // and its multi-second resync over and over.
+        let heartbeat_task = {
+            let sock = link.sock.clone();
+            let stats = link.stats.clone();
+            let connected = link.connected.clone();
+            tokio::spawn(async move {
+                loop {
+                    tokio::time::sleep(Duration::from_millis(2000)).await;
+                    if !connected.load(Ordering::SeqCst) {
+                        continue;
+                    }
+                    let stale = stats
+                        .lock()
+                        .map(|s| s.last_reply_ms == 0 || now_ms().saturating_sub(s.last_reply_ms) >= 2000)
+                        .unwrap_or(false);
+                    if stale {
+                        let bytes = encode(&Message::new("/xinfo"));
+                        if let Err(e) = sock.send(&bytes).await {
+                            tracing::debug!("heartbeat send failed: {e}");
+                        }
+                    }
+                }
+            })
+        };
+        link.tasks.push(heartbeat_task);
         Ok(link)
     }
 
@@ -396,7 +426,15 @@ impl X32Link {
     pub async fn sync_state(&self, window: usize, timeout: Duration) -> SyncReport {
         let t0 = now_ms();
         let addrs = params::sync_addresses();
-        let map = self.query_many(&addrs, window, timeout).await;
+        let mut map = self.query_many(&addrs, window, timeout).await;
+        // Quiet X32s drop individual replies in a large pipelined burst. Retry
+        // only the stragglers once with a narrow window instead of treating
+        // them as permanently unsupported.
+        let missing: Vec<String> = addrs.iter().filter(|a| !map.contains_key(*a)).cloned().collect();
+        if !missing.is_empty() {
+            let retry = self.query_many(&missing, 8, timeout).await;
+            map.extend(retry);
+        }
         let mut got = 0usize;
         {
             let mut st = self.state.write().await;

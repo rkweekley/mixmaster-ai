@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased (0.1.1)
+## Unreleased (0.1.2)
+
+- **Fix X32 link dropping every few seconds**: active `/xinfo` liveness heartbeat when no OSC reply arrives for 2 s, stale threshold 8 s. Previously a paused `/meters` stream (no packets for 6 s) marked a healthy console offline and triggered the automatic reconnect/resync loop (~14 s per cycle). Also retries parameters that miss the first pipelined sync pass.
 
 - **OSC `/meters` signal analysis — no audio capture/USB card required**: the X32 `/meters` stream supplies per-channel RMS, peak, crest and clipping (with `level_source` provenance). Mix health, headroom/clipping rules and proposals run from console meters alone. Audio capture is now optional and only adds spectral analysis. UI reads "signal source" (OSC meters vs optional capture) instead of requiring capture; version shown as 0.1.1.
 
