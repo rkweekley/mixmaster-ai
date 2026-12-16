@@ -139,7 +139,7 @@
     body += `<span class="muted small" style="margin-left:8px">Group by role</span>
       <select class="field" style="width:auto" id="mixer-role-filter" onchange="MM.roleFilter=this.value;MM.render()">
         <option value="">All channels</option>
-        ${['Kick', 'Snare', 'Bass', 'Vocal', 'Guitar', 'Keys', 'Hat', 'Percussion', 'Playback', 'Unknown'].map((r) => `<option ${MM.roleFilter === r ? 'selected' : ''}>${r}</option>`).join('')}
+        ${MM.ROLES.map((r) => `<option value="${r[0]}" ${MM.roleFilter === r[0] ? 'selected' : ''}>${r[1]}</option>`).join('')}
       </select>
       <span class="faint tiny">Keys: ←/→ select channel · M mute selected · L live mode · 1–9 views</span>
     </div></div>`;
@@ -164,7 +164,7 @@
         <div class="colorbar" style="background:${MM.chColor(ch)}"></div>
         <div class="chno">CH ${String(ch.index).padStart(2, '0')}</div>
         <div class="chname" data-act="rename-channel" data-ch="${ch.index}" title="Click to rename">${h(ch.name)}</div>
-        <div class="role"><span class="tag" style="color:${MM.roleColor(c.role)};border-color:${MM.roleColor(c.role)}55">${h(c.role || 'Unknown')}</span>${c.roleOverride ? '<span class="tiny faint">pinned</span>' : ''}</div>
+        <div class="role"><span class="tag" style="color:${MM.roleColor(c.role)};border-color:${MM.roleColor(c.role)}55">${h(MM.roleLabel(c.role))}</span>${c.roleOverride ? '<span class="tiny faint">pinned</span>' : ''}</div>
         <div class="mid">
           <div class="meter vert" style="height:100%"><div class="lvl ${MM.levelClass(rms)}" style="height:${MM.dbPct(rms)}%"></div><div class="peak" style="bottom:${MM.dbPct(peak)}%"></div></div>
           <div class="fader-col">
@@ -240,11 +240,11 @@
     body += `<div class="panel"><header>
       <span style="width:8px;height:18px;border-radius:3px;background:${MM.chColor(ch)};display:inline-block"></span>
       Channel ${ch.index} · <input class="field" style="width:180px;padding:3px 6px" value="${h(ch.name)}" data-act="channel-name-input" data-ch="${ch.index}" id="chan-name-input" />
-      <span class="tag" style="color:${MM.roleColor(entry.role)}">${h(entry.role || 'Unknown')}${entry.roleConfidence != null ? ' · ' + Math.round(entry.roleConfidence * 100) + '%' : ''}</span>
+      <span class="tag" style="color:${MM.roleColor(entry.role)}">${h(MM.roleLabel(entry.role))}${entry.roleConfidence != null ? ' · ' + Math.round(entry.roleConfidence * 100) + '%' : ''}</span>
       ${entry.roleOverride ? '<span class="tag grey">pinned role</span>' : ''}
       <span class="right">
         <select class="field" style="width:auto;padding:3px 6px" data-act="set-role" data-ch="${ch.index}">
-          ${['Kick', 'Snare', 'Bass', 'Vocal', 'Guitar', 'Keys', 'Hat', 'Percussion', 'Playback', 'Unknown'].map((r) => `<option value="${r.toLowerCase()}" ${entry.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+          ${MM.ROLES.map((r) => `<option value="${r[0]}" ${entry.role === r[0] ? 'selected' : ''}>${r[1]}</option>`).join('')}
         </select>
         <button class="btn small ${ch.muted ? 'danger' : ''}" data-act="mute" data-ch="${ch.index}">${ch.muted ? 'Unmute' : 'Mute'}</button>
       </span></header><div class="body">
@@ -283,7 +283,7 @@
       if (a.bandShare && a.bandShare.length) {
         body += `<div class="tiny muted" style="margin-top:8px">Band power share</div><div class="tiny" style="display:flex;gap:3px;flex-wrap:wrap;margin-top:3px">${a.bandShare.map((s, i) => `<span class="tag" title="band ${i}">${(s * 100).toFixed(0)}%</span>`).join('')}</div>`;
       }
-      if (entry.roleBasis) body += `<div class="small" style="margin-top:8px">Classification: <b>${h(entry.role)}</b> — ${h(entry.roleBasis)}</div>`;
+      if (entry.roleBasis) body += `<div class="small" style="margin-top:8px">Classification: <b>${h(MM.roleLabel(entry.role))}</b> — ${h(entry.roleBasis)}</div>`;
     }
     body += `</div></div></div>`;
 

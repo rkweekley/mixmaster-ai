@@ -21,6 +21,18 @@ pub enum Role {
     Percussion,
     Playback,
     Unknown,
+    // Additional source types from spec §8. The heuristic classifier remains
+    // deliberately conservative and does not guess these — they exist so the
+    // operator can pin a channel or store a profile for the full source list.
+    Toms,
+    Overhead,
+    BackingVocal,
+    Speech,
+    Piano,
+    Ambient,
+    AcousticGuitar,
+    ElectricGuitar,
+    OtherInstrument,
 }
 
 impl Role {
@@ -28,13 +40,22 @@ impl Role {
         match self {
             Role::Kick => "Kick",
             Role::Snare => "Snare",
+            Role::Toms => "Toms",
+            Role::Overhead => "Overheads",
             Role::Bass => "Bass",
-            Role::Vocal => "Vocal",
+            Role::Vocal => "Lead vocal",
+            Role::BackingVocal => "Backing vocal",
+            Role::Speech => "Speech",
             Role::Guitar => "Guitar",
+            Role::AcousticGuitar => "Acoustic guitar",
+            Role::ElectricGuitar => "Electric guitar",
             Role::Keys => "Keys",
+            Role::Piano => "Piano",
             Role::Hat => "Hi-hat",
             Role::Percussion => "Percussion",
             Role::Playback => "Playback track",
+            Role::Ambient => "Ambient mic",
+            Role::OtherInstrument => "Other instrument",
             Role::Unknown => "Unknown",
         }
     }
@@ -129,9 +150,15 @@ pub fn classify(a: &ChannelAnalysis) -> Classification {
         };
     }
 
-    // Keys / guitar: pitched midrange source with modest transients.
+    // Keys / guitar / piano: pitched midrange source with modest transients.
     if h > 0.35 && t <= 1.2 && c >= 250.0 && c <= 4500.0 {
-        let role = if t > 0.5 { Role::Guitar } else { Role::Keys };
+        let role = if t > 0.5 {
+            Role::Guitar
+        } else if t < 0.12 {
+            Role::Piano
+        } else {
+            Role::Keys
+        };
         let conf = (0.35 + 0.3 * h + 0.2 * (1.0 - t.min(1.0))).min(0.8);
         return Classification {
             role,

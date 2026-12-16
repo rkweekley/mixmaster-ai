@@ -48,7 +48,7 @@
     else {
       for (const p of problems.slice(0, 10)) {
         body += `<div class="issue ${p.flags.includes('clipping') || p.flags.includes('feedback risk') ? 'critical' : 'attention'}" style="margin-bottom:6px">
-          <div class="t"><span class="mono">${String(p.c.state.index).padStart(2, '0')}</span> ${h(p.c.state.name)} <span class="tag">${h(p.c.role)}</span></div>
+          <div class="t"><span class="mono">${String(p.c.state.index).padStart(2, '0')}</span> ${h(p.c.state.name)} <span class="tag">${h(MM.roleLabel(p.c.role))}</span></div>
           <div class="small" style="margin-top:3px">${p.flags.map((f) => `<span class="tag ${f === 'clipping' || f === 'feedback risk' ? 'red' : 'yellow'}">${h(f)}</span>`).join(' ')}</div>
           <div class="m">RMS ${MM.fmtDbUnit(p.a.rmsDb)} · peak ${MM.fmtDbUnit(p.a.peakDb)} · crest ${p.a.crestDb.toFixed(1)} dB</div>
           <button class="btn small" style="margin-top:5px" data-act="goto-channel" data-ch="${p.c.state.index}">Open channel</button>
@@ -56,6 +56,17 @@
       }
     }
     body += `</div></div></div>`;
+
+    // Soundcheck checklist (spec §12 Mode 4) — always visible in the AI Engineer view.
+    const steps = S.soundcheck || [];
+    if (steps.length) {
+      const badge = { passed: 'green', attention: 'red', ready: 'grey', pending: 'grey' };
+      body += `<div class="panel" style="margin-top:12px"><header>Soundcheck checklist <span class="sub">guided order · status derived from live measurements</span></header><div class="body"><table class="tbl"><thead><tr><th>#</th><th>Step</th><th>Status</th><th>Notes</th></tr></thead><tbody>`;
+      steps.forEach((s, i) => {
+        body += `<tr><td class="mono">${i + 1}</td><td>${h(s.title)}<div class="tiny muted">${h(s.guidance)}</div></td><td><span class="tag ${badge[s.status] || 'grey'}">${h(s.status)}</span></td><td class="small">${h(s.detail)}</td></tr>`;
+      });
+      body += `</tbody></table></div></div>`;
+    }
 
     // Recommendations
     body += `<div class="panel" style="margin-top:12px"><header>Recommendations <span class="sub">${recs.length} open · ${(S.dropped || []).length} dropped by rules/safety</span>
@@ -313,7 +324,7 @@
         <div class="form">
           <div class="row">
             <div class="f"><label>Channel</label><select data-profile="channel">${(S.console.channels || []).map((c) => `<option value="${c.state.index}" ${Number(pd.channel) === c.state.index ? 'selected' : ''}>${String(c.state.index).padStart(2, '0')} · ${h(c.state.name)}</option>`).join('')}</select></div>
-            <div class="f"><label>Role</label><select data-profile="role">${['Kick', 'Snare', 'Bass', 'Vocal', 'Guitar', 'Keys', 'Hat', 'Percussion', 'Playback', 'Unknown'].map((r) => `<option ${pd.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
+            <div class="f"><label>Role</label><select data-profile="role">${['Kick', 'Snare', 'Toms', 'Overheads', 'Bass', 'Vocal', 'Backing vocal', 'Speech', 'Guitar', 'Acoustic guitar', 'Electric guitar', 'Keys', 'Piano', 'Hat', 'Percussion', 'Playback', 'Ambient mic', 'Other instrument', 'Unknown'].map((r) => `<option ${pd.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
           </div>
           <div class="f"><label>Profile name</label><input type="text" value="${h(pd.name)}" data-profile="name" placeholder="e.g. Lead vocal — dynamic handheld" /></div>
           <div class="f"><label>Processing notes (JSON)</label><textarea data-profile="processing">${h(pd.processing)}</textarea></div>
@@ -486,8 +497,8 @@
     const capOn = cap && cap.active;
     const st = S.stereo;
     const chans = (S.console.channels || []).filter((c) => c.analysis && c.analysis.active);
-    const vocal = chans.find((c) => c.role === 'Vocal');
-    const instruments = chans.filter((c) => c.role !== 'Vocal').sort((a, b) => b.analysis.rmsDb - a.analysis.rmsDb).slice(0, 8);
+    const vocal = chans.find((c) => c.role === 'vocal');
+    const instruments = chans.filter((c) => c.role !== 'vocal').sort((a, b) => b.analysis.rmsDb - a.analysis.rmsDb).slice(0, 8);
     // alerts from measured values only
     const alerts = [];
     if (S.link.error) alerts.push({ cls: 'red', text: 'Console write error: ' + S.link.error });
@@ -528,7 +539,7 @@
             ${vocal ? bigMeter(vocal.state.name, vocal.analysis.rmsDb) + `<div class="tiny faint" style="margin-top:6px">RMS ${MM.fmtDbUnit(vocal.analysis.rmsDb)} · peak ${MM.fmtDbUnit(vocal.analysis.peakDb)} · crest ${vocal.analysis.crestDb.toFixed(1)} dB${vocal.analysis.feedback.length ? ' · <span class="bad">feedback peak ' + Math.round(vocal.analysis.feedback[0].freqHz) + ' Hz</span>' : ''}</div>` : `<div class="empty small">${capOn ? 'No active channel classified as Vocal.' : 'No capture.'}</div>`}
           </div></div>
           <div class="panel"><header>Instruments <span class="sub">loudest active</span></header><div class="body">
-            ${instruments.length ? instruments.map((c) => `<div class="live-channel-row"><span class="nm">${h(c.state.name)} <span class="tiny faint">${h(c.role)}</span></span><div class="meter horiz"><div class="lvl ${MM.levelClass(c.analysis.rmsDb)}" style="width:${MM.dbPct(c.analysis.rmsDb)}%"></div><div class="peak" style="left:${MM.dbPct(c.analysis.peakDb)}%"></div></div><span class="db">${MM.fmtDb(c.analysis.rmsDb)}</span></div>`).join('') : `<div class="empty small">${capOn ? 'No active instrument channels.' : 'No capture.'}</div>`}
+            ${instruments.length ? instruments.map((c) => `<div class="live-channel-row"><span class="nm">${h(c.state.name)} <span class="tiny faint">${h(MM.roleLabel(c.role))}</span></span><div class="meter horiz"><div class="lvl ${MM.levelClass(c.analysis.rmsDb)}" style="width:${MM.dbPct(c.analysis.rmsDb)}%"></div><div class="peak" style="left:${MM.dbPct(c.analysis.peakDb)}%"></div></div><span class="db">${MM.fmtDb(c.analysis.rmsDb)}</span></div>`).join('') : `<div class="empty small">${capOn ? 'No active instrument channels.' : 'No capture.'}</div>`}
           </div></div>
         </div>
 

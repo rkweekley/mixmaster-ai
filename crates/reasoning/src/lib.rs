@@ -153,6 +153,10 @@ fn param_label(p: &Param) -> (String, Option<u8>) {
         Param::EqQ { channel, band } => (format!("channel {channel} EQ band {} Q", band + 1), Some(*channel)),
         Param::CompThreshold { channel } => (format!("channel {channel} compressor threshold (dB)"), Some(*channel)),
         Param::CompRatio { channel } => (format!("channel {channel} compressor ratio"), Some(*channel)),
+        Param::GateThreshold { channel } => (format!("channel {channel} gate threshold (dB)"), Some(*channel)),
+        Param::GateRange { channel } => (format!("channel {channel} gate range (dB)"), Some(*channel)),
+        Param::DynGain { channel } => (format!("channel {channel} makeup gain (dB)"), Some(*channel)),
+        Param::FxReturnDb { fx } => (format!("FX return {} fader (dB)", fx + 1), None),
         Param::SendDb { channel, bus } => (format!("channel {channel} send to bus {} (dB)", bus + 1), Some(*channel)),
         Param::BusFaderDb { bus } => (format!("bus {} fader (dB)", bus + 1), None),
     }

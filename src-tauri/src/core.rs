@@ -16,7 +16,7 @@
 
 use brain::{Adjustment, MixHealth, Param, Recommendation, Role, Risk};
 use capture::{CaptureHealth, CaptureSession, ChannelMap};
-use engine::Mode;
+use engine::{soundcheck_plan, Mode, SoundcheckStep};
 use pipeline::{AppliedChange, Console, Pipeline};
 use reasoning::{deterministic_brief, PriorityPlan, ReasoningConfig};
 use room::{
@@ -142,6 +142,10 @@ pub struct Engine {
     cycle_count: u64,
     last_cycle_ms: u64,
     last_write_ms: u64,
+    /// Set while an autonomous-capable mode is blocked by a lost console link or
+    /// a lost audio feed (spec §20). Cleared automatically when the link/feed
+    /// returns. Exposed to the UI as `autonomyHalted`.
+    autonomy_halted: Option<String>,
     pub db_path: String,
 }
 
@@ -205,6 +209,7 @@ impl Engine {
             cycle_count: 0,
             last_cycle_ms: 0,
             last_write_ms: 0,
+            autonomy_halted: None,
             db_path: path,
         };
         if let Some(cfg) = e.room_config.clone() {
@@ -421,6 +426,55 @@ impl Engine {
         self.capture.as_ref().map(|c| c.health())
     }
 
+    /// Ordered soundcheck checklist (spec §12 Mode 4), derived from the current
+    /// console state, the latest measured analyses, and the resolved channel
+    /// roles. Computed live so the guidance tracks the operator's progress.
+    pub fn soundcheck_steps(&self) -> Vec<SoundcheckStep> {
+        let (analyses, roles) = {
+            let pipe = self.pipeline.lock().unwrap();
+            let a: Vec<(u8, dsp::ChannelAnalysis)> = pipe.last_analyses().iter().map(|(k, v)| (*k, v.clone())).collect();
+            let r: Vec<(u8, Role)> = pipe.last_roles().iter().map(|(k, v)| (*k, *v)).collect();
+            (a, r)
+        };
+        soundcheck_plan(&self.mirror, &analyses, &roles)
+    }
+
+    /// Reason autonomous adjustments are currently blocked, if any (spec §20):
+    /// a lost console link, or a lost audio feed while capture is enabled. Only
+    /// relevant when the active mode is allowed to apply changes unattended.
+    fn autonomy_block(&self) -> Option<&'static str> {
+        if !self.mode.may_apply() {
+            return None;
+        }
+        if !self.is_linked() {
+            return Some("console connection lost");
+        }
+        if self.capture.is_some() && !self.capture_health().map(|h| h.receiving).unwrap_or(false) {
+            return Some("audio feed lost");
+        }
+        None
+    }
+
+    /// Track the halt state, logging once when the block appears and once when
+    /// it clears (rather than on every cycle).
+    fn update_halt_state(&mut self, block: Option<&'static str>) {
+        match (block, self.autonomy_halted.as_deref()) {
+            (Some(reason), None) => {
+                self.autonomy_halted = Some(reason.to_string());
+                self.log(
+                    "error",
+                    "safety",
+                    format!("Autonomous adjustments halted: {reason}. No automatic changes will be made until the console and audio feed are restored."),
+                );
+            }
+            (None, Some(_)) => {
+                self.autonomy_halted = None;
+                self.log("info", "safety", "Console and audio feed restored — autonomous adjustments resumed.");
+            }
+            _ => {}
+        }
+    }
+
     // ---- Cycle ------------------------------------------------------------
 
     /// One full observe→decide→apply→verify cycle, called by the background loop
@@ -428,11 +482,16 @@ impl Engine {
     pub fn cycle(&mut self) -> Result<(), String> {
         self.refresh_mirror();
         let now = now_ms();
+        // Spec §20: if the console link or audio feed is lost while the mode may
+        // apply changes unattended, degrade to Monitor Only for this cycle so no
+        // automatic adjustment is made from stale measurements, and notify.
+        let block = self.autonomy_block();
+        let effective_mode = if block.is_some() { Mode::MonitorOnly } else { self.mode };
         let tx = self.send_tx.clone();
         let pipe_arc = self.pipeline.clone();
         let (health, decision, applied, verification, reverted, console_error, analyses, roles, stereo) = {
             let mut pipe = pipe_arc.lock().unwrap();
-            pipe.mode = self.mode;
+            pipe.mode = effective_mode;
             let mut bridge = BridgeConsole { state: self.mirror.clone(), tx };
             let report = pipe.cycle(&mut bridge, now, 8);
             self.mirror = bridge.state;
@@ -451,6 +510,7 @@ impl Engine {
         let _ = (&analyses, &roles, &stereo, &health);
         self.cycle_count += 1;
         self.last_cycle_ms = now;
+        self.update_halt_state(block);
 
         if let Some(err) = &console_error {
             self.log("error", "console", format!("Console write error: {err}"));
@@ -923,7 +983,11 @@ impl Engine {
         if p.name.trim().is_empty() {
             return Err("Profile name is required".into());
         }
-        let allowed = ["Kick", "Snare", "Bass", "Vocal", "Guitar", "Keys", "Hat", "Percussion", "Playback", "Unknown"];
+        let allowed = [
+            "Kick", "Snare", "Toms", "Overheads", "Bass", "Vocal", "Backing vocal", "Speech",
+            "Guitar", "Acoustic guitar", "Electric guitar", "Keys", "Piano", "Hat", "Percussion",
+            "Playback", "Ambient mic", "Other instrument", "Unknown",
+        ];
         if !allowed.contains(&p.role.as_str()) {
             return Err(format!("Unknown role '{}'; expected one of {allowed:?}", p.role));
         }
@@ -1191,10 +1255,12 @@ impl Engine {
                     }
                     None => (None, None, None),
                 };
+                let resolved_role = role.or(auto_role).unwrap_or(Role::Unknown);
                 json!({
                     "state": ch,
                     "analysis": analysis,
-                    "role": role_name(role.or(auto_role).unwrap_or(Role::Unknown)),
+                    "role": role_name(resolved_role),
+                    "roleLabel": role_label(resolved_role),
                     "roleOverride": role.is_some() && analysis.is_some(),
                     "roleConfidence": role_conf,
                     "roleBasis": role_basis,
@@ -1234,6 +1300,7 @@ impl Engine {
                 "error": link_err,
             },
             "capture": capture_json,
+            "autonomyHalted": self.autonomy_halted,
             "health": if receiving_audio { health } else { None },
             "stereo": stereo,
             "recommendations": recommendations,
@@ -1246,6 +1313,7 @@ impl Engine {
                 "measurement": self.room_measurement,
                 "venues": venues,
             },
+            "soundcheck": self.soundcheck_steps(),
             "profiles": profiles,
             "activity": self.activity,
             "history": {
@@ -1272,17 +1340,32 @@ impl Engine {
 
 fn role_name(r: Role) -> &'static str {
     match r {
-        Role::Kick => "Kick",
-        Role::Snare => "Snare",
-        Role::Bass => "Bass",
-        Role::Vocal => "Vocal",
-        Role::Guitar => "Guitar",
-        Role::Keys => "Keys",
-        Role::Hat => "Hat",
-        Role::Percussion => "Percussion",
-        Role::Playback => "Playback",
-        Role::Unknown => "Unknown",
+        Role::Kick => "kick",
+        Role::Snare => "snare",
+        Role::Toms => "toms",
+        Role::Overhead => "overhead",
+        Role::Bass => "bass",
+        Role::Vocal => "vocal",
+        Role::BackingVocal => "backingVocal",
+        Role::Speech => "speech",
+        Role::Guitar => "guitar",
+        Role::AcousticGuitar => "acousticGuitar",
+        Role::ElectricGuitar => "electricGuitar",
+        Role::Keys => "keys",
+        Role::Piano => "piano",
+        Role::Hat => "hat",
+        Role::Percussion => "percussion",
+        Role::Playback => "playback",
+        Role::Ambient => "ambient",
+        Role::OtherInstrument => "otherInstrument",
+        Role::Unknown => "unknown",
     }
+}
+
+/// Human-readable label for a role, independent of the wire token used for
+/// the `set_role` command and the snapshot `role` field.
+fn role_label(r: Role) -> &'static str {
+    r.label()
 }
 
 fn rec_key(r: &Recommendation) -> String {
@@ -1300,8 +1383,11 @@ pub fn param_channel(p: &Param) -> Option<u8> {
         | Param::EqQ { channel, .. }
         | Param::CompThreshold { channel }
         | Param::CompRatio { channel }
+        | Param::GateThreshold { channel }
+        | Param::GateRange { channel }
+        | Param::DynGain { channel }
         | Param::SendDb { channel, .. } => Some(*channel),
-        Param::MasterDb | Param::BusFaderDb { .. } => None,
+        Param::MasterDb | Param::BusFaderDb { .. } | Param::FxReturnDb { .. } => None,
     }
 }
 
@@ -1310,6 +1396,11 @@ pub fn current_param_value(state: &ConsoleState, p: &Param) -> f32 {
     match *p {
         Param::MasterDb => state.main.st_db,
         Param::BusFaderDb { bus } => state.buses.get(bus as usize).map(|b| b.db).unwrap_or(0.0),
+        Param::FxReturnDb { fx } => state
+            .fx_returns
+            .get(fx as usize)
+            .map(|f| x32::fader::fader_to_db(f.fader))
+            .unwrap_or(-89.5),
         Param::SendDb { channel, bus } => state
             .channels
             .get(channel.saturating_sub(1) as usize)
@@ -1318,7 +1409,7 @@ pub fn current_param_value(state: &ConsoleState, p: &Param) -> f32 {
             .unwrap_or(-89.5),
         _ => {
             let ch = match *p {
-                Param::FaderDb { channel } | Param::HpfHz { channel } | Param::EqGain { channel, .. } | Param::EqFreq { channel, .. } | Param::EqQ { channel, .. } | Param::CompThreshold { channel } | Param::CompRatio { channel } => {
+                Param::FaderDb { channel } | Param::HpfHz { channel } | Param::EqGain { channel, .. } | Param::EqFreq { channel, .. } | Param::EqQ { channel, .. } | Param::CompThreshold { channel } | Param::CompRatio { channel } | Param::GateThreshold { channel } | Param::GateRange { channel } | Param::DynGain { channel } => {
                     state.channels.get(channel.saturating_sub(1) as usize)
                 }
                 _ => None,
@@ -1332,6 +1423,9 @@ pub fn current_param_value(state: &ConsoleState, p: &Param) -> f32 {
                 Param::EqQ { band, .. } => ch.eq.get(band as usize).map(|b| b.q).unwrap_or(1.0),
                 Param::CompThreshold { .. } => ch.dyn_state.thr_db,
                 Param::CompRatio { .. } => ch.dyn_state.ratio,
+                Param::GateThreshold { .. } => ch.gate.thr_db,
+                Param::GateRange { .. } => ch.gate.range_db,
+                Param::DynGain { .. } => ch.dyn_state.gain_db,
                 _ => 0.0,
             }
         }
@@ -1542,6 +1636,30 @@ mod tests {
         assert_eq!(profiles[0]["locked"], true);
         e.delete_channel_profile(1).unwrap();
         assert_eq!(e.snapshot()["profiles"].as_array().unwrap().len(), 0);
+    }
+
+    #[tokio::test]
+    async fn autonomous_mode_is_halted_without_a_console_link() {
+        // No link installed: in a mode that may apply changes unattended the
+        // block is active and the cycle degrades to Monitor Only; in a
+        // non-applying mode there is nothing to block.
+        let mut e = Engine::new(None);
+        e.mode = Mode::Autonomous;
+        assert_eq!(e.autonomy_block(), Some("console connection lost"));
+        e.mode = Mode::MonitorOnly;
+        assert_eq!(e.autonomy_block(), None);
+        e.mode = Mode::Assisted;
+        assert_eq!(e.autonomy_block(), None);
+    }
+
+    #[tokio::test]
+    async fn cycle_halts_autonomous_apply_when_link_is_missing() {
+        let mut e = Engine::new(None);
+        e.mode = Mode::Autonomous;
+        // No link and no capture: the block is set and the cycle must not apply.
+        e.cycle().ok(); // refresh_mirror + decide run with MonitorOnly effective mode
+        let snap = e.snapshot();
+        assert_eq!(snap["autonomyHalted"], "console connection lost");
     }
 }
 

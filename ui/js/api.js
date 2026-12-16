@@ -101,10 +101,27 @@
       if (db >= -18) return 'att';
       return '';
     },
+    // [wire token, display label] pairs. The wire token is what `set_role` and the
+    // snapshot `role` field use (camelCase enum name); the label is for humans.
+    ROLES: [
+      ['kick', 'Kick'], ['snare', 'Snare'], ['toms', 'Toms'], ['overhead', 'Overheads'],
+      ['bass', 'Bass'], ['vocal', 'Lead vocal'], ['backingVocal', 'Backing vocal'], ['speech', 'Speech'],
+      ['guitar', 'Guitar'], ['acousticGuitar', 'Acoustic guitar'], ['electricGuitar', 'Electric guitar'],
+      ['keys', 'Keys'], ['piano', 'Piano'], ['hat', 'Hi-hat'], ['percussion', 'Percussion'],
+      ['playback', 'Playback track'], ['ambient', 'Ambient mic'], ['otherInstrument', 'Other instrument'],
+      ['unknown', 'Unknown']
+    ],
+    roleLabel(role) {
+      const row = (this.ROLES || []).find((r) => r[0] === role);
+      return row ? row[1] : (role || 'Unknown');
+    },
     roleColor(role) {
       return {
-        Kick: '#8b5cf6', Snare: '#ec4899', Bass: '#06b6d4', Vocal: '#f59e0b', Guitar: '#84cc16',
-        Keys: '#a78bfa', Hat: '#14b8a6', Percussion: '#f97316', Playback: '#38bdf8', Unknown: '#64748b'
+        kick: '#8b5cf6', snare: '#ec4899', toms: '#d946ef', overhead: '#0ea5e9',
+        bass: '#06b6d4', vocal: '#f59e0b', backingVocal: '#eab308', speech: '#fbbf24',
+        guitar: '#84cc16', acousticGuitar: '#65a30d', electricGuitar: '#a3e635',
+        keys: '#a78bfa', piano: '#8b5cf6', hat: '#14b8a6', percussion: '#f97316',
+        playback: '#38bdf8', ambient: '#94a3b8', otherInstrument: '#64748b', unknown: '#64748b'
       }[role] || '#64748b';
     },
     chColors: ['#ef4444', '#f97316', '#f59e0b', '#84cc16', '#22c55e', '#14b8a6', '#3b82f6', '#a855f7'],

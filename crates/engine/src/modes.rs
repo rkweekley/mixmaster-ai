@@ -112,7 +112,7 @@ fn eligible(mode: Mode, r: &Recommendation) -> Result<(), String> {
             // Protective actions (gain down / master down) are allowed even at
             // moderate confidence, but only if they reduce level.
             let reduces_level = match a.param {
-                Param::FaderDb { .. } | Param::MasterDb | Param::BusFaderDb { .. } | Param::SendDb { .. } => a.delta() < 0.0,
+                Param::FaderDb { .. } | Param::MasterDb | Param::BusFaderDb { .. } | Param::SendDb { .. } | Param::FxReturnDb { .. } => a.delta() < 0.0,
                 Param::EqGain { .. } => a.delta() < 0.0,
                 _ => false,
             };

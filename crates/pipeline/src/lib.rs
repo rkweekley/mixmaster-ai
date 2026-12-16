@@ -13,7 +13,7 @@ use brain::{
 };
 use engine::Mode;
 use dsp::{ChannelAnalysis, ChannelAnalyzer, StereoAnalysis, StereoAnalyzer};
-use store::Store;
+use store::{RuleStats, Store};
 use x32::model::ConsoleState;
 use x32::osc::{Message, Value};
 
@@ -245,6 +245,8 @@ impl Pipeline {
             stereo_now.as_ref(),
         );
         let recs: Vec<Recommendation> = generate(&snapshots, stereo_now.as_ref(), &self.safety, now_ms, max_recs);
+        // Learn from the outcome of past verified adjustments before deciding.
+        let recs = Self::learned_bias(recs, &self.store.rule_stats().unwrap_or_default());
         let decision = engine::decide(self.mode, recs, &self.safety, now_ms);
 
         // ---- APPLY ---------------------------------------------------------
@@ -278,8 +280,11 @@ impl Pipeline {
                             | Param::EqQ { channel, .. }
                             | Param::CompThreshold { channel }
                             | Param::CompRatio { channel }
+                            | Param::GateThreshold { channel }
+                            | Param::GateRange { channel }
+                            | Param::DynGain { channel }
                             | Param::SendDb { channel, .. } => Some(channel),
-                            Param::MasterDb | Param::BusFaderDb { .. } => None,
+                            Param::MasterDb | Param::BusFaderDb { .. } | Param::FxReturnDb { .. } => None,
                         };
                         let store_id = self
                             .store
@@ -332,6 +337,41 @@ impl Pipeline {
     /// Re-run the safety check without side effects, for UI preview of a proposal.
     pub fn preview_allowed(&self, adj: &Adjustment, now_ms: u64) -> Result<(), Denial> {
         self.safety.check(adj, now_ms)
+    }
+
+    /// Nudge each proposal's confidence toward that rule's historical verified
+    /// success rate (spec §18: the AI learns from adjustments that verification
+    /// confirmed actually helped). The nudge is small (20% pull) and only kicks
+    /// in once a rule has at least three verified outcomes, so one venue's
+    /// history cannot override the deterministic DSP measurements. Proposals are
+    /// re-sorted so the strongest prior plus measurement wins.
+    fn learned_bias(recs: Vec<Recommendation>, stats: &[RuleStats]) -> Vec<Recommendation> {
+        let success_rate = |rule: &str| -> Option<f32> {
+            stats.iter().find(|s| s.rule == rule).and_then(|s| {
+                if s.verified >= 3 {
+                    Some(s.successes as f32 / s.verified as f32)
+                } else {
+                    None
+                }
+            })
+        };
+        let mut out: Vec<Recommendation> = recs
+            .into_iter()
+            .map(|mut r| {
+                if let Some(rate) = success_rate(&r.rule) {
+                    let c = r.adjustment.confidence;
+                    r.adjustment.confidence = (c * 0.8 + rate * 0.2).clamp(0.0, 1.0);
+                }
+                r
+            })
+            .collect();
+        out.sort_by(|a, b| {
+            b.adjustment
+                .confidence
+                .partial_cmp(&a.adjustment.confidence)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        out
     }
 }
 
@@ -436,5 +476,51 @@ mod tests {
         assert!((console.state.channels[0].db - fader_before).abs() < 0.2, "should be back at {fader_before}, got {}", console.state.channels[0].db);
         let logged = p.store.adjustments(10).unwrap();
         assert!(logged.iter().any(|l| l.reverted));
+    }
+
+    #[test]
+    fn learned_bias_nudges_confidence_toward_verified_success_rate() {
+        let rec = Recommendation {
+            rule: "vocal-mud".into(),
+            title: "t".into(),
+            explanation: "e".into(),
+            adjustment: Adjustment {
+                param: Param::EqGain { channel: 1, band: 1 },
+                from: 0.0,
+                to: -2.0,
+                reason: "r".into(),
+                expected_effect: "x".into(),
+                confidence: 0.8,
+                risk: brain::Risk::Low,
+            },
+        };
+
+        // A rule with a strong verified history is nudged up.
+        let good = vec![RuleStats { rule: "vocal-mud".into(), applied: 3, verified: 3, successes: 3 }];
+        let out = Pipeline::learned_bias(vec![rec.clone()], &good);
+        assert!(out[0].adjustment.confidence > 0.8, "conf {}", out[0].adjustment.confidence);
+
+        // A rule with a poor verified history is nudged down.
+        let bad = vec![RuleStats { rule: "vocal-mud".into(), applied: 3, verified: 3, successes: 0 }];
+        let out = Pipeline::learned_bias(vec![rec.clone()], &bad);
+        assert!(out[0].adjustment.confidence < 0.8, "conf {}", out[0].adjustment.confidence);
+
+        // Fewer than three verified outcomes leaves the measurement alone.
+        let few = vec![RuleStats { rule: "vocal-mud".into(), applied: 2, verified: 2, successes: 0 }];
+        let out = Pipeline::learned_bias(vec![rec.clone()], &few);
+        assert_eq!(out[0].adjustment.confidence, 0.8);
+
+        // Re-ordering: a strong prior can lift a lower-measurement proposal above
+        // a weaker-prior one, so learning changes what gets applied first.
+        let mut low = rec.clone();
+        low.rule = "proven".into();
+        low.adjustment.confidence = 0.55;
+        let mut high = rec.clone();
+        high.rule = "unproven".into();
+        high.adjustment.confidence = 0.60;
+        let stats = vec![RuleStats { rule: "proven".into(), applied: 5, verified: 5, successes: 5 }];
+        let out = Pipeline::learned_bias(vec![low, high], &stats);
+        assert_eq!(out[0].rule, "proven");
+        let _ = rec;
     }
 }

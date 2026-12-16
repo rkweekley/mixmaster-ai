@@ -5,7 +5,8 @@
 - Phases 1–5 backend: X32 OSC link + simulator, DSP + capture, role classification, rules/health, safety controller, assisted + autonomous closed loop with verification/revert, six modes, emergency protection, persistence.
 - Phase 6: feedback detection, room/PA optimization module, venue profiles (one row per venue), channel profiles, scene snapshots with safety-checked restore.
 - Layer 4 advisory reasoning (optional LLM, ID-only ranking, deterministic fallback).
-- Phase 7: Tauri 2 desktop shell, complete 10-view UI + Live Performance interface, automatic reconnect, icons/bundle config, full documentation set, regression tests (106 backend + 8 app), UI QA harness.
+- Phase 7: Tauri 2 desktop shell, complete 10-view UI + Live Performance interface, automatic reconnect, icons/bundle config, full documentation set, regression tests (111 backend + 10 app), UI QA harness.
+- Spec gap-close: autonomy halt on feed/link loss (§20), rule-success learning prior (§18), 19-role source list (§8), guided Soundcheck checklist (§12), gate/range/makeup/FX-return automation params (§11).
 
 ## Next: hardware validation (blocks "production-ready" claim)
 
@@ -19,7 +20,7 @@
 ## Later (post-validation)
 
 - Auto-discovery of X32 consoles via `/xinfo` UDP broadcast + connection wizard.
-- Venue "learning": per-venue rule success statistics to bias proposal ranking (data already journaled; needs aggregation UI).
+- Venue "learning": per-venue rule success statistics UI (learning already biases proposal ranking via `rule_stats`; a per-venue view is the remaining work).
 - Multi-console sessions (FOH + monitor console) and offline analysis of recorded sets.
 - Optional bus/FX metering when bus outputs are routed to the card (capture map extension + UI).
 - Reasoner prompt tuning and optional local-model presets UI.

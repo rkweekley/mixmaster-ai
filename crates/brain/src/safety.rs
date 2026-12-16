@@ -31,6 +31,14 @@ pub enum Param {
     CompThreshold { channel: u8 },
     /// Channel compressor ratio (1..20).
     CompRatio { channel: u8 },
+    /// Channel gate threshold in dB (-80..0).
+    GateThreshold { channel: u8 },
+    /// Channel gate range in dB (0..60).
+    GateRange { channel: u8 },
+    /// Channel dynamics makeup gain in dB (0..max_dyn_gain_db).
+    DynGain { channel: u8 },
+    /// FX return fader in dB.
+    FxReturnDb { fx: u8 },
     /// Bus send level in dB.
     SendDb { channel: u8, bus: u8 },
     /// Bus fader in dB.
@@ -46,6 +54,10 @@ pub enum Family {
     EqFreq,
     EqQ,
     Comp,
+    GateThr,
+    GateRange,
+    DynGain,
+    FxReturn,
     Send,
     BusFader,
 }
@@ -62,6 +74,10 @@ impl Param {
             Param::EqQ { channel, band } => (Family::EqQ, (channel as u16) * 8 + band as u16),
             Param::CompThreshold { channel } => (Family::Comp, channel as u16),
             Param::CompRatio { channel } => (Family::Comp, channel as u16),
+            Param::GateThreshold { channel } => (Family::GateThr, channel as u16),
+            Param::GateRange { channel } => (Family::GateRange, channel as u16),
+            Param::DynGain { channel } => (Family::DynGain, channel as u16),
+            Param::FxReturnDb { fx } => (Family::FxReturn, fx as u16),
             Param::SendDb { channel, bus } => (Family::Send, (channel as u16) * 16 + bus as u16),
             Param::BusFaderDb { bus } => (Family::BusFader, bus as u16),
         }
@@ -71,7 +87,7 @@ impl Param {
     pub fn is_fader(&self) -> bool {
         matches!(
             self,
-            Param::FaderDb { .. } | Param::MasterDb | Param::BusFaderDb { .. } | Param::SendDb { .. }
+            Param::FaderDb { .. } | Param::MasterDb | Param::BusFaderDb { .. } | Param::SendDb { .. } | Param::FxReturnDb { .. }
         )
     }
 
@@ -85,6 +101,10 @@ impl Param {
             }
             Param::CompThreshold { channel } => format!("Channel {channel} compressor threshold"),
             Param::CompRatio { channel } => format!("Channel {channel} compressor ratio"),
+            Param::GateThreshold { channel } => format!("Channel {channel} gate threshold"),
+            Param::GateRange { channel } => format!("Channel {channel} gate range"),
+            Param::DynGain { channel } => format!("Channel {channel} makeup gain"),
+            Param::FxReturnDb { fx } => format!("FX return {} level", fx + 1),
             Param::SendDb { channel, bus } => format!("Channel {channel} -> Bus {} send", bus + 1),
             Param::BusFaderDb { bus } => format!("Bus {} fader", bus + 1),
         }
@@ -146,6 +166,8 @@ pub struct Limits {
     pub max_eq_freq_ratio: f32,
     pub max_hpf_hz: f32,
     pub max_comp_ratio: f32,
+    /// Largest dynamics makeup-gain boost the AI may make, in dB.
+    pub max_dyn_gain_db: f32,
     /// Proposals below this confidence are never applied automatically.
     pub min_confidence: f32,
     /// Minimum gap between touches of the same control.
@@ -167,6 +189,7 @@ impl Default for Limits {
             max_eq_freq_ratio: 2.0,
             max_hpf_hz: 250.0,
             max_comp_ratio: 8.0,
+            max_dyn_gain_db: 6.0,
             min_confidence: 0.4,
             min_interval_ms: 700,
             max_per_slot_per_min: 6,
@@ -244,13 +267,16 @@ impl SafetyController {
     pub fn range(&self, p: &Param) -> (f32, f32) {
         let l = &self.limits;
         match *p {
-            Param::FaderDb { .. } | Param::MasterDb | Param::BusFaderDb { .. } | Param::SendDb { .. } => (-89.5, 10.0),
+            Param::FaderDb { .. } | Param::MasterDb | Param::BusFaderDb { .. } | Param::SendDb { .. } | Param::FxReturnDb { .. } => (-89.5, 10.0),
             Param::HpfHz { .. } => (20.0, l.max_hpf_hz),
             Param::EqGain { .. } => (l.max_eq_cut_db, l.max_eq_boost_db),
             Param::EqFreq { .. } => (20.0, 20000.0),
             Param::EqQ { .. } => (0.3, 10.0),
             Param::CompThreshold { .. } => (-60.0, 0.0),
             Param::CompRatio { .. } => (1.0, l.max_comp_ratio),
+            Param::GateThreshold { .. } => (-80.0, 0.0),
+            Param::GateRange { .. } => (0.0, 60.0),
+            Param::DynGain { .. } => (0.0, l.max_dyn_gain_db),
         }
     }
 
@@ -270,7 +296,7 @@ impl SafetyController {
 
         let delta = adj.delta();
         match adj.param {
-            Param::FaderDb { .. } | Param::MasterDb | Param::BusFaderDb { .. } | Param::SendDb { .. } => {
+            Param::FaderDb { .. } | Param::MasterDb | Param::BusFaderDb { .. } | Param::SendDb { .. } | Param::FxReturnDb { .. } => {
                 if delta.abs() > l.max_fader_step_db {
                     return Err(Denial::StepTooLarge { delta, limit: l.max_fader_step_db });
                 }
@@ -284,6 +310,11 @@ impl SafetyController {
                 }
             }
             Param::EqGain { .. } => {
+                if delta.abs() > l.max_eq_step_db {
+                    return Err(Denial::StepTooLarge { delta, limit: l.max_eq_step_db });
+                }
+            }
+            Param::GateThreshold { .. } | Param::GateRange { .. } | Param::DynGain { .. } => {
                 if delta.abs() > l.max_eq_step_db {
                     return Err(Denial::StepTooLarge { delta, limit: l.max_eq_step_db });
                 }

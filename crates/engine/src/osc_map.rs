@@ -6,7 +6,7 @@
 //! ratio is snapped to the console's 12-entry ratio table.
 
 use brain::Param;
-use x32::model::{CH_EQ_BANDS, DYN_RATIOS, NUM_BUSES, NUM_CHANNELS};
+use x32::model::{CH_EQ_BANDS, DYN_RATIOS, NUM_BUSES, NUM_CHANNELS, NUM_FX_RETURNS};
 use x32::{params::*, Value};
 
 /// Number of OSC messages needed to apply `param = value`. Empty when the
@@ -51,6 +51,21 @@ pub fn param_messages(param: &Param, value: f32) -> Vec<(String, Value)> {
         Param::BusFaderDb { bus } if valid_bus(bus) => {
             vec![(bus_addr(bus + 1, "mix/fader"), fader_val(value))]
         }
+        Param::GateThreshold { channel } if valid_ch(channel) => vec![
+            (ch_addr(channel, "gate/on"), Value::Int(1)),
+            (ch_addr(channel, "gate/thr"), Value::Float(value.clamp(-80.0, 0.0))),
+        ],
+        Param::GateRange { channel } if valid_ch(channel) => vec![
+            (ch_addr(channel, "gate/on"), Value::Int(1)),
+            (ch_addr(channel, "gate/range"), Value::Float(value.clamp(0.0, 60.0))),
+        ],
+        Param::DynGain { channel } if valid_ch(channel) => vec![
+            (ch_addr(channel, "dyn/on"), Value::Int(1)),
+            (ch_addr(channel, "dyn/mgain"), Value::Float(value)),
+        ],
+        Param::FxReturnDb { fx } if valid_fx(fx) => {
+            vec![(fx_addr(fx + 1, "mix/fader"), fader_val(value))]
+        }
         _ => Vec::new(),
     }
 }
@@ -81,6 +96,11 @@ fn valid_bus(bus: u8) -> bool {
 
 fn valid_eq(channel: u8, band: u8) -> bool {
     valid_ch(channel) && (band as usize) < CH_EQ_BANDS
+}
+
+/// FX returns are zero-based in `Param` (fx 0 -> `/fxrtn/01`), like buses.
+fn valid_fx(fx: u8) -> bool {
+    (fx as usize) < NUM_FX_RETURNS
 }
 
 #[cfg(test)]
@@ -140,6 +160,32 @@ mod tests {
         assert_eq!(msgs[1].0, "/ch/09/dyn/ratio");
         assert_eq!(msgs[1].1, Value::Int(5));
         assert_eq!(DYN_RATIOS[5], 3.0);
+    }
+
+    #[test]
+    fn gate_dyn_and_fx_params_map_to_known_addresses() {
+        let gate = param_messages(&Param::GateThreshold { channel: 6 }, -40.0);
+        assert_eq!(gate[0].0, "/ch/06/gate/on");
+        assert_eq!(gate[1], ("/ch/06/gate/thr".into(), Value::Float(-40.0)));
+        let range = param_messages(&Param::GateRange { channel: 6 }, 15.0);
+        assert_eq!(range[1], ("/ch/06/gate/range".into(), Value::Float(15.0)));
+        let mg = param_messages(&Param::DynGain { channel: 6 }, 3.0);
+        assert_eq!(mg[0].0, "/ch/06/dyn/on");
+        assert_eq!(mg[1], ("/ch/06/dyn/mgain".into(), Value::Float(3.0)));
+        let fx = param_messages(&Param::FxReturnDb { fx: 2 }, -6.0);
+        assert_eq!(fx[0].0, "/fxrtn/03/mix/fader");
+        // FX index 8 is out of range (only 8 returns, 0..=7).
+        assert!(param_messages(&Param::FxReturnDb { fx: 8 }, 0.0).is_empty());
+        // Gate/dyn/makeup round-trip through the real console parser.
+        let mut st = x32::ConsoleState::default();
+        for (addr, val) in gate.iter().chain(&mg) {
+            let msg = x32::Message::with(addr.clone(), vec![val.clone()]);
+            assert!(x32::params::apply_osc(&mut st, &msg), "parser rejected {addr}");
+        }
+        assert!(st.channels[5].gate.on);
+        assert_eq!(st.channels[5].gate.thr_db, -40.0);
+        assert!(st.channels[5].dyn_state.on);
+        assert_eq!(st.channels[5].dyn_state.gain_db, 3.0);
     }
 
     #[test]

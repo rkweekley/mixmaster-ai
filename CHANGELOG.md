@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased (0.1.1)
+
+Spec gap-closing pass (see PROJECT_STATUS.md):
+
+- **§20 safety halt**: autonomous modes now degrade to Monitor Only and alert the operator when the console link or audio feed drops, resuming automatically on restore — no automatic changes from stale measurements.
+- **§18 learning**: per-rule verified-success rate nudges proposal confidence and re-orders priorities once a rule has 3+ verified outcomes.
+- **§8 roles**: expanded from 10 to 19 source types (toms, overheads, backing vocal, speech, piano, acoustic/electric guitar, ambient, other instrument) with pinned overrides and profile labels; classifier stays conservative.
+- **§12 soundcheck**: new `engine::soundcheck` module — a 10-step guided checklist derived from live console + analysis state, rendered in the AI Engineer view.
+- **§11 automation surface**: new typed `Param`s — `GateThreshold`, `GateRange`, `DynGain` (makeup gain), `FxReturnDb` — each safety-checked and OSC-mapped.
+- Tests: 111 backend + 10 app (was 106 + 8).
+
 ## 0.1.0 — 2026-12-15
 
 First complete application build.
@@ -29,5 +40,5 @@ First complete application build.
 ### Known limitations
 
 - Physical X32 hardware validation not yet performed (simulator-tested only).
-- Solo, EQ bypass, gate params, FX editing and console scene recall are intentionally not writable from MixMaster (outside the typed safety surface).
+- Solo, EQ bypass/type selection, dynamics type (comp/expander), FX editing and console scene recall are intentionally not writable from MixMaster (outside the typed safety surface).
 - Bus metering requires routing bus outputs into the capture card; otherwise only console state is shown.
