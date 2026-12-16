@@ -31,7 +31,15 @@
       <div class="brand"><span class="mark">M</span><span>MixMaster AI<small>AUTONOMOUS LIVE SOUND</small></span></div>
       <span class="pill ${link.connected ? 'ok' : 'bad'}" title="${link.connected ? (S.sim ? 'Simulator link' : link.host + ':' + link.port) : 'No console link'}"><span class="dot"></span>${link.connected ? (S.sim ? 'Simulator' : h(link.host)) : 'No console'}</span>
       ${S.sim ? '<span class="pill sim" title="Console state comes from the test simulator, not a physical X32"><span class="dot"></span>SIMULATED CONSOLE</span>' : ''}
-      <span class="pill ${cap.active ? (cap.health && cap.health.receiving ? 'ok' : 'warn') : ''}" title="${cap.active ? 'Audio capture running' : 'No audio capture'}"><span class="dot"></span>${cap.active ? (cap.health && cap.health.receiving ? 'Audio live' : 'Waiting for audio') : 'No capture'}</span>
+      ${(() => {
+        const meterOnly = MM.meterOnly(S);
+        const meterN = MM.meterAnalyses(S).length;
+        const capLive = cap && cap.active;
+        const cls = capLive ? (cap.health && cap.health.receiving ? 'ok' : 'warn') : (meterOnly ? 'ok' : '');
+        const label = capLive ? ((cap.health && cap.health.receiving) ? 'Audio live' : 'Waiting for audio') : (meterOnly ? 'OSC meters · ' + meterN + ' ch' : 'No levels');
+        const title = capLive ? 'Audio capture running' : (meterOnly ? 'Levels from console OSC /meters — no audio capture or USB card needed' : 'No signal source yet');
+        return `<span class="pill ${cls}" title="${title}"><span class="dot"></span>${label}</span>`;
+      })()}
       <span class="spacer"></span>
       <label class="inline">Mode
         <select id="mode-select" ${link.connected ? '' : 'disabled'}>
@@ -59,7 +67,7 @@
     }
     html += `<div class="nav-footer">
       ${S ? `<div class="mono" style="font-size:10px">cycle ${S.settings.cycleCount} · ${S.settings.lastCycleMs ? MM.fmtTime(S.settings.lastCycleMs) : '—'}</div>` : ''}
-      <div style="margin-top:4px">MixMaster AI v0.1.0<br>Measure · diagnose · propose · verify</div>
+      <div style="margin-top:4px">MixMaster AI v0.1.1<br>Measure · diagnose · propose · verify</div>
     </div>`;
     el.innerHTML = html;
   };

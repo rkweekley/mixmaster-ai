@@ -13,13 +13,16 @@
     const S = MM.S;
     const health = S.health, plan = S.plan, recs = S.recommendations || [];
     let body = '';
-    if (!(S.capture && S.capture.active)) {
-      body += `<div class="hint-banner">🎙 <b>No audio capture running.</b> The AI Engineer needs measured audio; its scores stay empty until capture is streaming. You can still inspect the reasoning layer configuration and venue analysis.</div>`;
+    const meterOnly = MM.meterOnly(S);
+    if (!MM.captureActive(S) && meterOnly) {
+      body += `<div class="hint-banner">📡 <b>Running on console OSC meters.</b> No audio capture is running. Scores and problems below are derived from the X32 <span class="mono">/meters</span> stream (RMS, peak, crest, clipping); spectral balance and feedback detection stay empty until optional audio capture is started.</div>`;
+    } else if (!MM.hasLevels(S)) {
+      body += `<div class="hint-banner">🎙 <b>No levels yet.</b> Connect the console for the OSC <span class="mono">/meters</span> stream, or optionally start audio capture in Settings. Scores stay empty until a measurement source is live.</div>`;
     }
     body += `<div class="grid cols-3" style="gap:12px">
       <div class="panel span-2"><header>Mix analysis <span class="sub">each score derives from measured DSP features</span><span class="right">${health ? `<span class="${CAT_COLOR(health.overall)} mono" style="font-size:20px">${Math.round(health.overall)}</span><span class="muted">/100</span>` : ''}</span></header><div class="body">`;
     if (!health) {
-      body += `<div class="empty"><b>No analysis yet.</b> Connect the console, start audio capture in Settings, and run a cycle.</div>`;
+      body += `<div class="empty"><b>No analysis yet.</b> Connect the console for OSC meters (no capture needed) or start optional audio capture in Settings, then run a cycle.</div>`;
     } else {
       body += `<div class="gauge" style="margin-bottom:12px"><div class="fill" style="width:${health.overall}%"></div></div>`;
       for (const c of health.categories) {
@@ -43,7 +46,7 @@
       if (a.crestDb < 6) flags.push('compressed crest');
       if (flags.length) problems.push({ c, a, flags });
     }
-    if (!(S.capture && S.capture.active)) body += `<div class="empty">No capture — not assessed.</div>`;
+    if (!MM.hasLevels(S)) body += `<div class="empty">No levels yet — not assessed.</div>`;
     else if (!problems.length) body += `<div class="empty">No channel exceeds the measured thresholds in this cycle.</div>`;
     else {
       for (const p of problems.slice(0, 10)) {
@@ -416,7 +419,7 @@
         <div class="hint">UDP OSC to a real X32 must be reachable on the LAN. The simulator speaks the same OSC dialect on a local UDP port for testing without hardware.</div>
       </div></div></div>
 
-      <div class="panel"><header>Audio capture <span class="right"><span class="tag ${capOn ? 'green' : 'grey'}">${capOn ? 'CAPTURING' : 'stopped'}</span></span></header><div class="body"><div class="form">
+      <div class="panel"><header>Audio capture <span class="sub">optional — OSC meters need no capture</span><span class="right"><span class="tag ${capOn ? 'green' : 'grey'}">${capOn ? 'CAPTURING' : 'off'}</span></span></header><div class="body"><div class="form">
         <div class="f"><label>Input device</label><select data-cap="device"><option value="">Default input device</option>${(devices || []).map((d) => `<option value="${h(d.name)}" ${cap.device === d.name ? 'selected' : ''}>${h(d.name)} · ${d.inputChannels} ch · ${d.defaultSampleRate} Hz${d.looksLikeX32Usb ? ' · looks like X32 USB' : ''}${d.isDefault ? ' · system default' : ''}</option>`).join('')}</select></div>
         <div class="inline-row"><button class="btn small" data-act="list-devices">Refresh devices</button><span class="small muted">${devices ? devices.length + ' input device(s) found on this machine' : 'Not scanned yet'}</span></div>
         ${devices && !devices.length ? '<div class="hint-banner">No input devices visible to this session (check ALSA/PulseAudio routing of the X32 USB card).</div>' : ''}
@@ -434,7 +437,7 @@
           <button class="btn" data-act="stop-capture" ${capOn ? '' : 'disabled'}>Stop capture</button>
           ${capOn && S.capture.health ? `<span class="small muted">${h(S.capture.health.deviceName)} · ${S.capture.health.sampleRate} Hz · ${S.capture.health.deviceChannels} ch device · ${S.capture.health.mappedChannels} mapped · ${S.capture.health.blocks} blocks · ${S.capture.health.droppedBlocks} dropped${S.capture.health.streamError ? ' · <span class="bad">stream error</span>' : ''}</span>` : ''}
         </div>
-        <div class="hint">No synthesized audio exists in the capture path: if the device is unavailable, capture fails with an error and the UI shows no measurements. Mapping assumes the default X32-USB card order (card out 1..N ↔ console strips 1..N).</div>
+        <div class="hint">Optional. Level, crest and clipping analysis works from the console's OSC <span class="mono">/meters</span> with nothing enabled here. Capture (e.g. an X32 USB card) is only needed for spectral analysis. No synthesized audio exists in the capture path: if the device is unavailable, capture fails with an error and the UI shows no measurements.</div>
       </div></div></div>
     </div>`;
 
@@ -482,11 +485,11 @@
 
     body += `<div class="panel" style="margin-top:12px"><header>About & validation status</header><div class="body small">
       <div class="grid cols-2" style="gap:12px">
-        <div><b>MixMaster AI 0.1.0</b> — autonomous AI live-sound engineer for the Behringer X32.<br><span class="muted">Modes: Monitor only · Assisted · Autonomous · Sound check · Live performance · Emergency protection.</span></div>
+        <div><b>MixMaster AI 0.1.1</b> — autonomous AI live-sound engineer for the Behringer X32.<br><span class="muted">Modes: Monitor only · Assisted · Autonomous · Sound check · Live performance · Emergency protection.</span></div>
         <div><span class="tag ${S.link.connected && !S.sim ? 'green' : 'yellow'}">${S.link.connected && !S.sim ? 'physical console connected' : 'no physical X32 connected'}</span><br><span class="muted">Hardware validation status: see docs/TESTING.md and PROJECT_STATUS.md. Simulator runs are labelled "Simulator" throughout the UI and are never presented as physical-console results.</span></div>
       </div>
     </div></div>`;
-    return page('Settings', 'Connection, audio capture, reasoning layer, data', body, '');
+    return page('Settings', 'Connection, optional audio capture, reasoning layer, data', body, '');
   };
 
   // ---- Live performance interface -----------------------------------------
@@ -494,7 +497,7 @@
     const S = MM.S;
     if (!S) return '';
     const cap = S.capture;
-    const capOn = cap && cap.active;
+    const capOn = MM.hasLevels(S);
     const st = S.stereo;
     const chans = (S.console.channels || []).filter((c) => c.analysis && c.analysis.active);
     const vocal = chans.find((c) => c.role === 'vocal');
@@ -512,8 +515,8 @@
     }
     if (st && st.clipping) alerts.push({ cls: 'red', text: 'MAIN LR CLIPPING — reduce master level' });
     if (S.mode === 'emergencyProtection') alerts.unshift({ cls: 'red', text: 'EMERGENCY PROTECTION ACTIVE — automated changes and operator writes are under emergency policy.' });
-    if (!capOn) alerts.push({ cls: 'orange', text: 'No audio capture — meters are blank, not simulated.' });
-    else if (cap.health && !cap.health.receiving) alerts.push({ cls: 'orange', text: 'Capture device open but no audio callbacks in the last 2 s.' });
+    if (!capOn) alerts.push({ cls: 'orange', text: 'No levels — meters are blank, not simulated.' });
+    else if (cap && cap.active && cap.health && !cap.health.receiving && !MM.meterOnly(S)) alerts.push({ cls: 'orange', text: 'Capture device open but no audio callbacks in the last 2 s.' });
     if (!alerts.length) alerts.push({ cls: 'green', text: 'No clipping or feedback risk measured in the current window.' });
 
     const bigMeter = (label, db, extra) => `<div class="live-bigmeter" title="${MM.fmtDbUnit(db)}"><div class="fill" style="width:${db != null && isFinite(db) ? MM.dbPct(db) : 0}%"></div><span class="lbl">${h(label)} ${db != null && isFinite(db) ? MM.fmtDb(db, 1) + ' dB' : '—'}${extra || ''}</span></div>`;
@@ -523,7 +526,7 @@
         <h1>Live Performance</h1>
         <span class="tag ${S.link.connected ? 'green' : 'red'}">${S.link.connected ? (S.sim ? 'SIMULATOR' : 'X32 connected') : 'NO CONSOLE'}</span>
         <span class="tag ${S.mode === 'emergencyProtection' ? 'red' : 'blue'}">mode: ${h(MM.modeLabel(S.mode))}</span>
-        <span class="tag ${capOn ? 'green' : 'grey'}">${capOn ? 'capture live' : 'no capture'}</span>
+        <span class="tag ${capOn ? 'green' : 'grey'}">${capOn ? (cap && cap.active ? 'capture live' : 'OSC meters') : 'no levels'}</span>
         <span class="spacer"></span>
         <button class="btn" data-act="cycle">Run cycle</button>
         <button class="btn" data-act="undo">Undo last AI change</button>
@@ -533,13 +536,13 @@
         <div class="live-main-meters">
           <div class="panel"><header>Main LR</header><div class="body">
             ${st ? bigMeter('L', st.lRmsDb) + bigMeter('R', st.rRmsDb) + `<div class="tiny faint" style="margin-top:6px">corr ${st.correlation.toFixed(2)} · width ${st.widthPct.toFixed(0)}% · balance ${MM.fmtDb(st.balanceDb)} dB</div>`
-              : `<div class="empty small">Main LR not mapped into capture. Route Main LR to two USB card channels and map them in Settings → Audio capture.</div>`}
+              : `<div class="empty small">${MM.meterOnly(S) ? 'Main LR stereo meters need optional audio capture. Channel levels above come from console OSC /meters.' : 'Main LR not mapped into capture. Route Main LR to two card channels and map them in Settings → Audio capture (optional).'}</div>`}
           </div></div>
           <div class="panel" style="flex:1"><header>Lead vocal ${vocal ? '· ' + h(vocal.state.name) : ''}</header><div class="body">
-            ${vocal ? bigMeter(vocal.state.name, vocal.analysis.rmsDb) + `<div class="tiny faint" style="margin-top:6px">RMS ${MM.fmtDbUnit(vocal.analysis.rmsDb)} · peak ${MM.fmtDbUnit(vocal.analysis.peakDb)} · crest ${vocal.analysis.crestDb.toFixed(1)} dB${vocal.analysis.feedback.length ? ' · <span class="bad">feedback peak ' + Math.round(vocal.analysis.feedback[0].freqHz) + ' Hz</span>' : ''}</div>` : `<div class="empty small">${capOn ? 'No active channel classified as Vocal.' : 'No capture.'}</div>`}
+            ${vocal ? bigMeter(vocal.state.name, vocal.analysis.rmsDb) + `<div class="tiny faint" style="margin-top:6px">RMS ${MM.fmtDbUnit(vocal.analysis.rmsDb)} · peak ${MM.fmtDbUnit(vocal.analysis.peakDb)} · crest ${vocal.analysis.crestDb.toFixed(1)} dB${vocal.analysis.feedback.length ? ' · <span class="bad">feedback peak ' + Math.round(vocal.analysis.feedback[0].freqHz) + ' Hz</span>' : ''}</div>` : `<div class="empty small">${capOn ? 'No active channel classified as Vocal.' : 'No levels.'}</div>`}
           </div></div>
           <div class="panel"><header>Instruments <span class="sub">loudest active</span></header><div class="body">
-            ${instruments.length ? instruments.map((c) => `<div class="live-channel-row"><span class="nm">${h(c.state.name)} <span class="tiny faint">${h(MM.roleLabel(c.role))}</span></span><div class="meter horiz"><div class="lvl ${MM.levelClass(c.analysis.rmsDb)}" style="width:${MM.dbPct(c.analysis.rmsDb)}%"></div><div class="peak" style="left:${MM.dbPct(c.analysis.peakDb)}%"></div></div><span class="db">${MM.fmtDb(c.analysis.rmsDb)}</span></div>`).join('') : `<div class="empty small">${capOn ? 'No active instrument channels.' : 'No capture.'}</div>`}
+            ${instruments.length ? instruments.map((c) => `<div class="live-channel-row"><span class="nm">${h(c.state.name)} <span class="tiny faint">${h(MM.roleLabel(c.role))}</span></span><div class="meter horiz"><div class="lvl ${MM.levelClass(c.analysis.rmsDb)}" style="width:${MM.dbPct(c.analysis.rmsDb)}%"></div><div class="peak" style="left:${MM.dbPct(c.analysis.peakDb)}%"></div></div><span class="db">${MM.fmtDb(c.analysis.rmsDb)}</span></div>`).join('') : `<div class="empty small">${capOn ? 'No active instrument channels.' : 'No levels.'}</div>`}
           </div></div>
         </div>
 
@@ -556,7 +559,7 @@
                 <div class="meter horiz"><div class="lvl ${on ? MM.levelClass(a.rmsDb) : ''}" style="width:${on ? MM.dbPct(a.rmsDb) : 0}%"></div><div class="peak" style="left:${on ? MM.dbPct(a.peakDb) : 0}%"></div></div>
                 <span class="db">${on ? MM.fmtDb(a.rmsDb) : '—'}</span>
               </div>${MM.manualOverride ? `<input type="range" min="-89.5" max="10" step="0.5" value="${c.state.db}" data-act="fader" data-ch="${c.state.index}" style="width:100%;margin-bottom:4px" />` : ''}`;
-            }).join('')) : `<div class="empty">No audio capture — channel levels are not shown (no simulated meters).</div>`}
+            }).join('')) : `<div class="empty">No levels yet — channel levels are not shown (no simulated meters).</div>`}
           </div></div>
         </div>
 

@@ -14,8 +14,12 @@
   function noCaptureBanner() {
     const S = MM.S;
     if (!S) return '';
-    if (S.capture && S.capture.active) return '';
-    return `<div class="hint-banner">🎙 <b>No audio capture running.</b> Channel metres, spectra and health scores stay empty until a capture device (X32 USB card) is streaming. Connect audio in Settings, or keep using console state, room tuning and scenes.</div>`;
+    if (MM.captureActive(S)) return '';
+    const n = MM.meterAnalyses(S).length;
+    if (n > 0) {
+      return `<div class="hint-banner">📡 <b>Console OSC meters active.</b> Levels for ${n} channel${n === 1 ? '' : 's'} come from the X32 <span class="mono">/meters</span> stream — no audio capture or USB card required. Spectrum, spectral balance and feedback analysis need optional audio capture.</div>`;
+    }
+    return `<div class="hint-banner">🎙 <b>No levels yet.</b> Connect the console and wait for the OSC <span class="mono">/meters</span> stream (no USB card needed), or optionally start audio capture in Settings for spectral analysis. Console state, room tuning and scenes work without either.</div>`;
   }
 
   function meterDb(db, peak) {
@@ -49,15 +53,15 @@
     body += `<div class="grid cols-4" style="margin-bottom:12px">
       <div class="stat"><div class="label">Console link</div><div class="value ${link.connected ? 'good' : 'faint'}" style="font-size:17px">${link.connected ? (S.sim ? 'Simulator' : h(link.host + ':' + link.port)) : 'Not connected'}</div><div class="hint">${link.connected ? (S.sim ? 'Test simulator — not a physical X32' : 'X32 ' + (S.console.info ? h(S.console.info.version || '') : '')) : 'Settings → Connect'}</div></div>
       <div class="stat"><div class="label">Mode</div><div class="value" style="font-size:17px">${h(S.modeLabel || MM.modeLabel(S.mode))}</div><div class="hint">${S.mode === 'monitorOnly' ? 'Analysis only' : S.mode === 'autonomous' || S.mode === 'livePerformance' ? 'AI may apply within safety limits' : 'Operator approves changes'}</div></div>
-      <div class="stat"><div class="label">Audio capture</div><div class="value" style="font-size:17px">${cap.active ? (cap.health && cap.health.receiving ? '<span class="good">Receiving</span>' : '<span class="attention">Waiting for audio</span>') : '<span class="faint">Stopped</span>'}</div><div class="hint">${cap.active && cap.health ? h(cap.health.deviceName) + ' · ' + cap.health.sampleRate + ' Hz' : 'No measurements without capture'}</div></div>
+      <div class="stat"><div class="label">Signal source</div><div class="value" style="font-size:17px">${cap.active ? (cap.health && cap.health.receiving ? '<span class="good">Audio capture</span>' : '<span class="attention">Audio waiting</span>') : (MM.meterOnly(S) ? '<span class="good">OSC meters</span>' : '<span class="faint">No levels</span>')}</div><div class="hint">${cap.active && cap.health ? h(cap.health.deviceName) + ' · ' + cap.health.sampleRate + ' Hz' + (MM.meterOnly(S) ? '' : (MM.meterAnalyses(S).length ? ' · OSC meters too' : '')) : (MM.meterAnalyses(S).length ? MM.meterAnalyses(S).length + ' channels from console /meters · no capture needed' : 'Connect the console for OSC meters')}</div></div>
       <div class="stat"><div class="label">Proposals waiting</div><div class="value ${recs.length ? 'ai' : ''}">${recs.length}<small> / ${(S.dropped || []).length} dropped</small></div><div class="hint">Cycle ${S.settings.cycleCount} · ${S.settings.lastCycleMs ? MM.fmtTime(S.settings.lastCycleMs) : '—'}</div></div>
     </div>`;
 
     body += `<div class="grid cols-3">
-      <div class="panel span-2"><header>Mix health <span class="sub">measured from live audio</span><span class="right">${health ? `<span class="${CAT_COLOR(health.overall)} mono" style="font-size:20px">${Math.round(health.overall)}</span><span class="muted">/100</span>` : ''}</span></header>
+      <div class="panel span-2"><header>Mix health <span class="sub">measured from live signal (${cap.active ? 'audio capture' : 'OSC console meters'})</span><span class="right">${health ? `<span class="${CAT_COLOR(health.overall)} mono" style="font-size:20px">${Math.round(health.overall)}</span><span class="muted">/100</span>` : ''}</span></header>
         <div class="body">`;
     if (!health) {
-      body += `<div class="empty"><b>No measurement yet.</b><br>Health scores are derived from real captured audio; connect the console and start capture, then wait for one analysis cycle.</div>`;
+      body += `<div class="empty"><b>No measurement yet.</b><br>Health scores are derived from real levels. Connect the console for OSC meter analysis, or optionally start audio capture in Settings, then run a cycle.</div>`;
     } else {
       body += `<div class="gauge" style="margin-bottom:12px"><div class="fill" style="width:${health.overall}%"></div></div>`;
       for (const c of health.categories) {
@@ -68,8 +72,8 @@
     }
     body += `</div></div>
       <div class="panel"><header>Problem channels</header><div class="body">`;
-    if (!cap.active) {
-      body += `<div class="empty">No audio capture — channel problems are not assessed.</div>`;
+    if (!MM.hasLevels(S)) {
+      body += `<div class="empty">No levels yet — channel problems are not assessed.</div>`;
     } else if (!hot.length) {
       body += `<div class="empty">No clipping or feedback risk detected in the latest analysis.</div>`;
     } else {
@@ -110,14 +114,15 @@
           <dt>Console</dt><dd>${S.console.info ? h(S.console.info.model || 'X32') + ' / ' + h(S.console.info.version || '') + ' · ' + h(S.console.info.name || '') : '—'}</dd>
           <dt>Scene</dt><dd>${h(S.scenes.consoleSceneName || '—')} <span class="faint">#${S.scenes.consoleScene ?? '—'}</span></dd>
           <dt>Link stats</dt><dd>${link.stats ? `queries ${link.stats.queries} · sets ${link.stats.sets} · updates ${link.stats.updates} · errors ${link.stats.errors}` : '—'}</dd>
-          <dt>Capture</dt><dd>${cap.active && cap.health ? `${cap.health.mappedChannels} strips · ${cap.health.blocks} blocks · ${cap.health.droppedBlocks} dropped` : 'off'}</dd>
+          <dt>Signal</dt><dd>${cap.active ? 'audio capture' : (MM.meterOnly(S) ? 'OSC console meters (' + MM.meterAnalyses(S).length + ' channels)' : 'none')}</dd>
+          <dt>Capture (optional)</dt><dd>${cap.active && cap.health ? `${cap.health.mappedChannels} strips · ${cap.health.blocks} blocks · ${cap.health.droppedBlocks} dropped` : 'off'}</dd>
           <dt>Database</dt><dd class="mono tiny">${h(S.settings.dbPath)}</dd>
         </dl>
         ${link.error ? `<div class="hint-banner red" style="margin-top:8px">${h(link.error)}</div>` : ''}
         ${(S.dropped || []).length ? `<div class="hint-banner" style="margin-top:8px">Safety/rules dropped ${S.dropped.length} proposal(s): ${S.dropped.map((d) => h(d.rule + ' (' + d.reason + ')')).join('; ')}</div>` : ''}
       </div></div>
     </div>`;
-    return page('Overview', 'Live state of console, audio capture and AI engineer', body,
+    return page('Overview', 'Live state of console link, signal meters and AI engineer', body,
       `<button class="btn small" data-act="cycle">Run cycle now</button><button class="btn small" data-act="undo">Undo last AI change</button>`);
   };
 
@@ -222,7 +227,9 @@
     const entry = MM.chState(n);
     if (!entry) return page('Channels', '', '<div class="empty">Console model not available.</div>');
     const ch = entry.state, a = entry.analysis;
-    const capOn = S.capture && S.capture.active;
+    const capOn = MM.captureActive(S);
+    const hasLevels = MM.hasLevels(S);
+    const meterSource = MM.isMeterAnalysis(a);
     let body = noCaptureBanner();
     body += `<div class="chan-detail"><div class="chan-list">`;
     for (const c of S.console.channels) {
@@ -249,8 +256,8 @@
         <button class="btn small ${ch.muted ? 'danger' : ''}" data-act="mute" data-ch="${ch.index}">${ch.muted ? 'Unmute' : 'Mute'}</button>
       </span></header><div class="body">
       <div class="grid cols-4" style="gap:10px">
-        <div><div class="tiny muted">RMS</div><div class="mono" style="font-size:16px">${a && a.active ? MM.fmtDbUnit(a.rmsDb) : '<span class="faint">—</span>'}</div><div class="tiny faint">${a && a.active ? 'crest ' + a.crestDb.toFixed(1) + ' dB · SNR ' + a.snrDb.toFixed(1) + ' dB' : 'no capture'}</div></div>
-        <div><div class="tiny muted">Peak</div><div class="mono ${a && a.clipping ? 'bad' : ''}" style="font-size:16px">${a && a.active ? MM.fmtDbUnit(a.peakDb) : '<span class="faint">—</span>'}</div><div class="tiny faint">${a && a.active ? (a.clipping ? 'CLIPPING · ' + (a.clipRatio * 100).toFixed(2) + '% samples' : 'no clipping') : ''}</div></div>
+        <div><div class="tiny muted">RMS</div><div class="mono" style="font-size:16px">${a && a.active ? MM.fmtDbUnit(a.rmsDb) : '<span class="faint">—</span>'}</div><div class="tiny faint">${a && a.active ? (meterSource ? 'OSC meter · crest ' + a.crestDb.toFixed(1) + ' dB' : 'crest ' + a.crestDb.toFixed(1) + ' dB · SNR ' + a.snrDb.toFixed(1) + ' dB') : (hasLevels ? 'no signal on channel' : 'no levels')}</div></div>
+        <div><div class="tiny muted">Peak</div><div class="mono ${a && a.clipping ? 'bad' : ''}" style="font-size:16px">${a && a.active ? MM.fmtDbUnit(a.peakDb) : '<span class="faint">—</span>'}</div><div class="tiny faint">${a && a.active ? (a.clipping ? (meterSource ? 'CLIPPING · console meter at ceiling' : 'CLIPPING · ' + (a.clipRatio * 100).toFixed(2) + '% samples') : 'no clipping') : ''}</div></div>
         <div><div class="tiny muted">Input gain / trim</div><div class="mono" style="font-size:16px">${MM.fmtDbUnit(ch.gainDb || 0)}</div><div class="tiny faint">trim ${MM.fmtDbUnit(ch.trimDb || 0)} · ${ch.invert ? 'polarity inverted' : 'pol normal'}</div></div>
         <div><div class="tiny muted">Fader</div><div class="mono" style="font-size:16px">${MM.fmtDbUnit(ch.db)}</div><input type="range" min="-89.5" max="10" step="0.5" value="${ch.db}" data-act="fader" data-ch="${ch.index}" style="width:100%" /></div>
       </div>
@@ -259,15 +266,24 @@
 
     // spectrum + AI analysis
     body += `<div class="grid cols-2" style="gap:12px">
-      <div class="panel"><header>Live spectrum <span class="sub">64 log bands, measured dBFS</span></header><div class="body">
+      <div class="panel"><header>Live spectrum <span class="sub">${meterSource ? 'requires optional audio capture' : '64 log bands, measured dBFS'}</span></header><div class="body">
         <canvas class="viz" id="ch-spectrum" data-h="190"></canvas>
-        ${a && a.active ? `<div class="small muted" style="margin-top:6px">centroid ${MM.fmtHz(a.centroidHz)} · rolloff ${MM.fmtHz(a.rolloffHz)} · flatness ${a.flatness.toFixed(2)} · f0 ${a.f0Hz > 0 ? MM.fmtHz(a.f0Hz) : '—'}</div>` : ''}
+        ${a && a.active && !meterSource ? `<div class="small muted" style="margin-top:6px">centroid ${MM.fmtHz(a.centroidHz)} · rolloff ${MM.fmtHz(a.rolloffHz)} · flatness ${a.flatness.toFixed(2)} · f0 ${a.f0Hz > 0 ? MM.fmtHz(a.f0Hz) : '—'}</div>` : ''}
       </div></div>
-      <div class="panel"><header>AI analysis <span class="sub">derived from measured features</span></header><div class="body">`;
-    if (!capOn) {
-      body += `<div class="empty">No audio capture — this channel is not being measured.</div>`;
+      <div class="panel"><header>AI analysis <span class="sub">${meterSource ? 'measured from console since no audio capture is running' : 'derived from measured features'}</span></header><div class="body">`;
+    if (!hasLevels) {
+      body += `<div class="empty">No levels yet — this channel is not being measured.</div>`;
     } else if (!a || !a.active) {
       body += `<div class="empty">No signal on this channel in the analysis window.</div>`;
+    } else if (meterSource) {
+      body += `<dl class="kv">
+        <dt>Level source</dt><dd><span class="tag blue">OSC console meter</span> — no audio capture</dd>
+        <dt>RMS</dt><dd>${MM.fmtDbUnit(a.rmsDb)}</dd>
+        <dt>Peak</dt><dd>${MM.fmtDbUnit(a.peakDb)}</dd>
+        <dt>Crest (peak − RMS)</dt><dd>${a.crestDb.toFixed(1)} dB</dd>
+        <dt>Clipping</dt><dd>${a.clipping ? '<span class="tag red">at ceiling</span> console meter reporting clipping' : '<span class="tag green">none measured</span>'}</dd>
+      </dl>
+      <div class="small muted" style="margin-top:8px">Headroom and clipping rules run on console meters alone. Spectral balance, sibilance, mud, noise floor and feedback detection need optional audio capture.</div>`;
     } else {
       const share = (v) => (v * 100).toFixed(1) + '%';
       body += `<dl class="kv">

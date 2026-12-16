@@ -52,7 +52,7 @@
       ctx.fillStyle = '#8d9aae';
       ctx.font = '12px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(window.MM && !window.MM.paramsChanged() ? 'No audio capture — no measurements shown' : 'Channel has no signal', w / 2, h / 2);
+      ctx.fillText(window.MM && !window.MM.hasLevels(window.MM.S) ? 'No levels yet — no measurements shown' : 'Channel has no signal', w / 2, h / 2);
       ctx.textAlign = 'left';
       return;
     }

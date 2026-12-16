@@ -2,6 +2,8 @@
 
 ## Unreleased (0.1.1)
 
+- **OSC `/meters` signal analysis — no audio capture/USB card required**: the X32 `/meters` stream supplies per-channel RMS, peak, crest and clipping (with `level_source` provenance). Mix health, headroom/clipping rules and proposals run from console meters alone. Audio capture is now optional and only adds spectral analysis. UI reads "signal source" (OSC meters vs optional capture) instead of requiring capture; version shown as 0.1.1.
+
 Spec gap-closing pass (see PROJECT_STATUS.md):
 
 - **§20 safety halt**: autonomous modes now degrade to Monitor Only and alert the operator when the console link or audio feed drops, resuming automatically on restore — no automatic changes from stale measurements.

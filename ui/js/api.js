@@ -127,9 +127,31 @@
     chColors: ['#ef4444', '#f97316', '#f59e0b', '#84cc16', '#22c55e', '#14b8a6', '#3b82f6', '#a855f7'],
     chColor(c) { return MM.chColors[(c && c.color ? c.color : 0) % MM.chColors.length]; },
     chState(n) { return MM.S && MM.S.console && MM.S.console.channels[n - 1] ? MM.S.console.channels[n - 1] : null; },
+    // Signal provenance: levels may come from the renderer's optional audio
+    // capture or from console /meters over OSC. Nothing in the UI may require
+    // audio capture when OSC meters are flowing.
+    captureActive(S) {
+      const s = S || MM.S;
+      return !!(s && s.capture && s.capture.active);
+    },
+    meterAnalyses(S) {
+      const s = S || MM.S;
+      const chans = (s && s.console && s.console.channels) || [];
+      return chans.map((c) => c.analysis).filter((a) => a && a.active && (a.levelSource === 'osc-meter' || a.level_source === 'osc-meter'));
+    },
+    hasLevels(S) {
+      return MM.captureActive(S) || MM.meterAnalyses(S).length > 0;
+    },
+    isMeterAnalysis(a) {
+      return !!(a && (a.levelSource === 'osc-meter' || a.level_source === 'osc-meter'));
+    },
+    // True when the *only* active source is console meters (no audio capture).
+    meterOnly(S) {
+      return !MM.captureActive(S) && MM.meterAnalyses(S).length > 0;
+    },
     paramsChanged() {
-      // Used by views to know if audio measurement is available.
-      return !!(MM.S && MM.S.capture && MM.S.capture.active);
+      // Used by views to know if any measured level source is available.
+      return MM.hasLevels();
     },
     modeLabel(m) {
       return {
