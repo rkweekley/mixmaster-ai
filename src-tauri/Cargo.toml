@@ -1,0 +1,31 @@
+[package]
+name = "mixmaster-app"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+# Stand-alone crate (not part of the backend workspace). It consumes the backend
+# crates by path so the Tauri shell adds no mixing logic of its own.
+[workspace]
+
+[lib]
+name = "mixmaster_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "net"] }
+brain = { path = "../crates/brain" }
+dsp = { path = "../crates/dsp" }
+engine = { path = "../crates/engine" }
+pipeline = { path = "../crates/pipeline" }
+capture = { path = "../crates/capture" }
+store = { path = "../crates/store" }
+x32 = { path = "../crates/x32" }
+room = { path = "../crates/room" }
+reasoning = { path = "../crates/reasoning" }

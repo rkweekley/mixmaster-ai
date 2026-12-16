@@ -1,52 +1,79 @@
 # MixMaster AI — Project Status
 
-Autonomous AI live sound mixing engineer for Behringer X32 (Rust backend workspace).
+Autonomous AI live-sound engineer for the Behringer X32 / Midas M32.
+Last updated: **2026-12-15**.
 
-## Test status (last verified 2026-12-15)
+## Current phase
 
-`cargo test --workspace` → **79 passed, 0 failed** (`cargo build --workspace` OK).
+**Phase 7 — Final product.** Application, UI, documentation and automated tests are complete; the desktop bundle build is being verified. **Open blocker for "production-ready": physical-X32 validation (see below).** Everything has been built and tested against the bundled X32 simulator and real DSP on generated test audio.
+
+## Build status
+
+- Backend: `cargo build --workspace` OK · `cargo test --workspace` → **106 passed, 0 failed**
+- App shell: `cd src-tauri && cargo check` OK · `cargo test` → **8 passed, 0 failed**
+- Desktop release + deb bundle: **built** — `src-tauri/target/release/bundle/deb/MixMaster AI_0.1.0_amd64.deb` (5.21 MiB; Debian package `mix-master-ai` 0.1.0 amd64; depends `libwebkit2gtk-4.1-0`, `libgtk-3-0`, `libasound2`; installs `/usr/bin/mixmaster-app`, desktop entry, icons). Built with `npx @tauri-apps/cli@^2 build --bundles deb`; application binary at `src-tauri/target/release/mixmaster-app`. Not yet installed/launched on a clean desktop (no display in this environment).
+- UI: renders all 10 views + Live overlay with no script errors in browser QA; no horizontal overflow down to 780 px width
 
 | Crate | Tests | Purpose |
 |---|---|---|
-| `x32` | 8 | X32/M32 UDP-OSC protocol: packet codec, address parser, full parameter table (~3,100 params), fader↔dB law, tokio link with read-back verification, deterministic simulator (`x32-sim` binary) |
-| `dsp` | 12 | Real signal analysis on real samples: level/dynamics/noise/clipping, 8-band balance, 64-band spectrum, centroid/flatness/rolloff, mud/sibilance/harshness/bass, cepstral pitch, transient rate, sustained narrowband feedback detection, stereo correlation/width/balance, deterministic signal generators |
-| `brain` | 22 | Safety controller (typed safe-only parameter enum, step/range/cumulative limits, per-control & global 60 s rate limits, rollback journal incl. risk & verification), channel-role classification (heuristic, confidence + basis), mix health scoring (5 weighted categories with measured findings), mixing rules engine (clipping, headroom, feedback retarget/cut, HPF, vocal mud/sibilance, harshness, bass mud) |
-| `store` | 9 | SQLite persistence: snapshots + baseline, channel profiles, adjustment journal with verification/revert, per-rule success stats, venue profiles, settings, event log, verified backup/restore |
-| `engine` | 17 | `Param` → real X32 OSC address/value mapping (fader law, HPF on+Hz, EQ G/F/Q, dyn on/thr, ratio table snap, sends, buses); verification engine (did the change move the target metric; revert on regression); six operating modes with per-mode eligibility and per-cycle caps |
-| `pipeline` | 4 | Closed loop OBSERVE → ANALYZE → DECIDE → APPLY → VERIFY → LEARN over a `Console` trait; baseline snapshot before first autonomous change; journals every applied change; verifies previous change on next cycle; auto-revert with a no-new-changes cooldown; revert-safe |
-| `capture` | 7 | cpal multichannel audio acquisition (F32/I16/U16), X32 USB identity channel map, de-interleaving, bounded block channel with dropped-block counters, stream health (`receiving` freshness, error flag), clean errors when hardware is absent |
+| `x32` | 8 | OSC codec/table/fader law, tokio link + read-back, simulator |
+| `dsp` | 12 | Real sample analysis: levels, clipping, bands, spectrum, pitch, transients, feedback, stereo |
+| `brain` | 22 | Typed-param safety controller, role classifier, Mix Health, mixing rules |
+| `store` | 9 | SQLite: journal/verify/revert, profiles, venues, settings, events, snapshots, backup |
+| `engine` | 17 | Param→OSC mapping, verification, six modes |
+| `pipeline` | 4 | Closed loop, baseline, journal, verify, auto-revert, cooldown |
+| `capture` | 7 | cpal capture, X32-USB map (incl. Main LR strips 33/34), bounded queue, health |
+| `room` | 14 | Room modes, Sabine RT60, Schroeder, coverage, mic placement, imports, domain tagging |
+| `reasoning` | 13 | Layer 4 advisory client, prompt/parse/filter/fallback, HTTP + curl-stdin transports |
+| `mixmaster-app` | 8 | Engine integration: simulator connect/cycle/apply/journal/undo, reject suppression, manual params/scene restore, room venues, reasoning config, profiles, honesty of snapshot |
 
-## Spec coverage (sections 1–28 of the master spec)
+## Completed features
 
-Implemented backend:
-- §5 X32 integration — `x32` (link, state sync, simulator, param table)
-- §6 Audio acquisition — `capture` (device discovery, mapping, bounded buffers, health; no simulated audio in production paths)
-- §7 DSP/analysis — `dsp`
-- §8 Channel recognition — `brain::classify` (heuristic from measured features; operator override in `pipeline`)
-- §9 Mixing intelligence — `brain::rules`, `brain::health`
-- §10 Layers 1–3, 5–7 — dsp, brain, engine, store, pipeline; **Layer 4 (LLM reasoning) not yet implemented**
-- §11 Automatic mixing — `pipeline` (small controlled changes, journal, verification, revert)
-- §12 Six operating modes — `engine::modes` (Monitor only, Assisted, Autonomous, Soundcheck, Live performance, Emergency protection)
-- §13 Feedback detection — `dsp` sustained narrowband detector + `brain` feedback rules + verification
-- §16 Mix health score — `brain::health` (overall 0–100 + categories with findings)
-- §18 Venue/learning profiles — `store` venue profiles, rule stats; profile selection UI not yet built
-- §19 Database — `store` (SQLite, migrations, backup/restore)
-- §20 Safety/reliability — typed Param (phantom/routing/clock unrepresentable), limits, rate limits, baseline, rollback, verification, revert; every rule checked by safety before display/application
+- Native Rust desktop app (Tauri 2) with offline HTML/CSS/JS frontend: **all 10 spec views** (Overview, Mixer with banks/grouping/meters/faders/status/keyboard, Channels with live spectrum + draggable EQ curve + A/B compare + sends + dynamics + recommendations + history, Buses, Effects, AI Engineer, Room Tuning, Scenes & Profiles, History + CSV export, Settings) and the **Live Performance interface** (Main LR + lead vocal meters, alerts, AI activity, proposals, Emergency AI stop, manual override).
+- **33 Tauri commands** over a real backend engine: connect/disconnect, capture start/stop/device scan, cycle, modes, apply/reject/undo, typed manual params, mute/name/role, reasoning config + evaluate/local plan, room diagnose/import/venues, profiles, scenes save/restore/delete, settings, backup.
+- **Real X32 protocol** over UDP/OSC with state sync, read-back verification, `/xremote` lease, and **automatic reconnect** in the background loop.
+- **Real multichannel capture** (cpal F32/I16/U16) with X32-USB channel map; no synthesized audio; Main LR via virtual strips 33/34.
+- **Real DSP** and **measured intelligence**: classification, Mix Health, rules; every proposal quotes measured numbers.
+- **Safety model**: typed `Param` only (phantom/routing/clock/firmware unrepresentable), range/step/rate/cumulative limits, operator range check, journal with previous values, undo, verification, auto-revert, emergency protection.
+- **Layer 4 reasoning**: optional OpenAI-compatible model, read-only context, ID-only ranking, unknown-ID filtering, deterministic fallback; API key from env var, HTTPS key on curl stdin.
+- **Room/PA module** with venue profiles, imports, domain-tagged diagnosis, EQ-misuse detection.
+- **Persistence**: SQLite journal/profiles/venues/scenes/settings/events/backup.
 
-Not yet built:
-- §14 Room & PA optimization module (needs venue acoustics + measurement mic workflow)
-- §15 UI (Tauri 2 app, `src-tauri/` and `ui/` are empty dirs; no web server/event bus yet)
-- §10 Layer 4 optional AI reasoning client
-- §24 Phase 7 packaging/installer, real-hardware validation run on an X32
+## Outstanding features
+
+1. **Physical hardware validation** (blocker for real-world claims): connect a real X32 + X32-USB card and run the HARDWARE_SETUP.md checklist. None of these are verified on hardware yet:
+   - link sync/state sync latency, real write round-trips, capture on the X32-USB device, Main LR mapping agreement, real feedback event, connection-loss reconnect, 30-minute stability, clean-machine install/launch.
+2. Clean-machine install/launch of the built `.deb` (bundle itself is built; launch requires a desktop display).
+3. Windows/macOS installers (optional; Tauri config already in place).
+4. Not writable by design (documented in USER_GUIDE): solo, EQ bypass/type, gate parameters, FX editing, console scene recall.
+
+## Known issues / limitations
+
+- Without audio capture, measurement panels stay empty by design (no simulated meters); a workstation with no input device cannot show analysis — use hardware or a real loopback input.
+- Bus audio metering is absent unless bus outputs are routed into the capture card (bus view shows console state and feeder mapping instead).
+- The EQ curve display is an estimate of the current band parameters (visual aid for dragging), not a measured transfer function; the spectrum is measured.
+- Room diagnosis uses operator-entered absorption coefficients for Sabine RT60 unless a measured RT60 is imported.
+- `restore_scene` only writes the typed parameter surface (faders, master, HPF, EQ, compressor thr/ratio, active send levels) and reports denied counts; other console state in a snapshot is reference only.
+- Layer 4 HTTPS transport depends on the `curl` binary being installed.
+
+## Blocked dependencies
+
+- **Physical X32 hardware + X32-USB audio device** — not available in this development environment (WSL), so the §25/§27 hardware validation cannot be executed here.
+
+## Next development tasks
+
+1. Run HARDWARE_SETUP.md checklist on hardware; record results in TESTING.md/PROJECT_STATUS.md; fix anything found.
+2. Install the built `.deb` on a clean machine and repeat the launch/connect/capture smoke test.
+3. Optional: auto-discovery via `/xinfo` broadcast; per-venue learning stats UI; multi-console sessions.
 
 ## Commands
 
 ```bash
 cd /home/agent/workspace/mixmaster-ai
 . ~/.cargo/env
-cargo test --workspace      # 79 tests
+cargo test --workspace            # 106 tests
 cargo build --workspace
-cargo run -p x32 --bin x32-sim -- 10023   # deterministic console simulator (positional port)
+cargo run -p x32 --bin x32-sim -- 10023
+cd src-tauri && cargo test       # 8 app tests
+cd src-tauri && cargo run        # desktop app (needs display)
 ```
-
-Reference docs for the X32 OSC table live in `docs/` (downloaded reference txt/html).

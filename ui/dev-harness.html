@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MixMaster AI — UI preview (test fixture)</title>
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="shell">
+      <nav class="nav" id="nav"></nav>
+      <main class="main" id="main"></main>
+    </div>
+  </div>
+  <div id="live-root"></div>
+  <div class="toasts" id="toasts"></div>
+  <script>
+    // Development-only preview harness. It renders the real UI against a
+    // snapshot exported from the real Rust backend (simulator + test audio) so
+    // the views can be checked in a plain browser. Never used inside the app.
+    (async function () {
+      try {
+        const res = await fetch('../tests/fixtures/ui-snapshot.json');
+        window.__MM_FIXTURE__ = await res.json();
+      } catch (e) {
+        document.getElementById('main').innerHTML = '<div class="empty">Fixture missing: run MIXMASTER_WRITE_FIXTURE=1 cargo test export_ui_fixture in src-tauri.</div>';
+        return;
+      }
+      window.__mmInvoke = async function (cmd) {
+        if (cmd === 'list_capture_devices') return [];
+        if (cmd === 'room_import_rt60') return [0.6, 0.7, 0.58, 0.52, 0.47, 0.41, 0.35];
+        if (cmd === 'room_import_response') return [[100, 78.2], [1000, 82.0], [4000, 80.5]];
+        return window.__MM_FIXTURE__;
+      };
+      for (const src of ['js/api.js', 'js/viz.js', 'js/views.js', 'js/views2.js', 'js/app.js']) {
+        await new Promise((resolve) => {
+          const s = document.createElement('script');
+          s.src = src + '?v=' + Date.now(); s.onload = resolve; document.body.appendChild(s);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

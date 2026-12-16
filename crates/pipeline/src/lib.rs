@@ -89,6 +89,10 @@ pub struct Pipeline {
     role_overrides: std::collections::HashMap<u8, Role>,
     pending: Option<Pending>,
     pub last_report: Option<CycleReport>,
+    /// Latest measured analysis for each channel, refreshed by [`Pipeline::cycle`].
+    last_analyses: std::collections::BTreeMap<u8, ChannelAnalysis>,
+    last_stereo: Option<StereoAnalysis>,
+    last_roles: std::collections::HashMap<u8, Role>,
 }
 
 impl Pipeline {
@@ -102,7 +106,40 @@ impl Pipeline {
             role_overrides: Default::default(),
             pending: None,
             last_report: None,
+            last_analyses: Default::default(),
+            last_stereo: None,
+            last_roles: Default::default(),
         }
+    }
+
+    /// Per-channel analysis from the most recent cycle (for the UI meters,
+    /// spectrum and channel detail views — the same numbers the rules saw).
+    pub fn last_analyses(&self) -> &std::collections::BTreeMap<u8, ChannelAnalysis> {
+        &self.last_analyses
+    }
+
+    /// Stereo analysis of Main LR from the most recent cycle, if a stereo feed
+    /// (capture strips 33/34) is connected.
+    pub fn last_stereo(&self) -> Option<&StereoAnalysis> {
+        self.last_stereo.as_ref()
+    }
+
+    /// Role used for each channel in the most recent cycle.
+    pub fn last_roles(&self) -> &std::collections::HashMap<u8, Role> {
+        &self.last_roles
+    }
+
+    /// Drop measured audio state (analyzers, verification pending, cached
+    /// analyses) when capture/console links change. The journal and the safety
+    /// controller's active adjustments are intentionally kept.
+    pub fn reset_measurements(&mut self) {
+        self.analyzers.clear();
+        self.stereo = None;
+        self.last_analyses.clear();
+        self.last_stereo = None;
+        self.last_roles.clear();
+        self.pending = None;
+        self.last_report = None;
     }
 
     /// Operator pins a channel's role, overriding the automatic classification.
@@ -149,6 +186,8 @@ impl Pipeline {
             analyses.push((*ch, a));
         }
         let stereo_now = self.stereo.as_mut().map(|s| s.analyze());
+        self.last_analyses = analyses.iter().map(|(ch, a)| (*ch, a.clone())).collect();
+        self.last_stereo = stereo_now.clone();
 
         // ---- VERIFY the previous cycle's change ---------------------------
         let mut verification: Option<Verification> = None;
@@ -192,6 +231,13 @@ impl Pipeline {
             .map(|(ch, a)| {
                 let role = self.role_overrides.get(ch).copied().unwrap_or_else(|| classify(a).role);
                 (*ch, Self::snapshot_for(console.state(), *ch, a.clone(), role))
+            })
+            .collect();
+        self.last_roles = analyses
+            .iter()
+            .map(|(ch, a)| {
+                let role = self.role_overrides.get(ch).copied().unwrap_or_else(|| classify(a).role);
+                (*ch, role)
             })
             .collect();
         let health = evaluate(

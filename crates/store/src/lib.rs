@@ -73,6 +73,15 @@ pub struct LoggedAdjustment {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+pub struct SnapshotInfo {
+    pub id: i64,
+    pub name: String,
+    pub created_ms: u64,
+    pub size_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct RuleStats {
     pub rule: String,
     pub applied: u64,
@@ -135,6 +144,38 @@ impl Store {
     /// Put a pre-change snapshot on record before any automated change.
     pub fn baseline_snapshot(&self, created_ms: u64, data: &serde_json::Value) -> rusqlite::Result<i64> {
         self.save_snapshot("baseline", created_ms, data)
+    }
+
+    /// Metadata for saved snapshots (newest first), excluding the internal
+    /// `baseline` rows. Used by the Scenes & Profiles view.
+    pub fn snapshots(&self, limit: usize) -> rusqlite::Result<Vec<SnapshotInfo>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, name, created_ms, length(data) FROM snapshots
+             WHERE name != 'baseline' ORDER BY created_ms DESC, id DESC LIMIT ?1",
+        )?;
+        let rows = stmt.query_map(params![limit as i64], |r| {
+            Ok(SnapshotInfo {
+                id: r.get(0)?,
+                name: r.get(1)?,
+                created_ms: r.get::<_, i64>(2)? as u64,
+                size_bytes: r.get::<_, i64>(3)? as u64,
+            })
+        })?;
+        rows.collect()
+    }
+
+    /// Full data for one saved snapshot.
+    pub fn snapshot_by_id(&self, id: i64) -> rusqlite::Result<Option<serde_json::Value>> {
+        let row: Option<String> = self
+            .conn
+            .query_row("SELECT data FROM snapshots WHERE id = ?1", params![id], |r| r.get(0))
+            .optional()?;
+        Ok(row.map(|json| serde_json::from_str(&json).unwrap_or(serde_json::Value::Null)))
+    }
+
+    pub fn delete_snapshot(&self, id: i64) -> rusqlite::Result<bool> {
+        let n = self.conn.execute("DELETE FROM snapshots WHERE id = ?1", params![id])?;
+        Ok(n > 0)
     }
 
     // ---- Channel profiles --------------------------------------------------

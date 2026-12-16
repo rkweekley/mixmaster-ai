@@ -16,7 +16,7 @@ use cpal::{SampleFormat, StreamConfig};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TrySendError};
+use std::sync::mpsc::{sync_channel, Receiver, Sender, SyncSender, TrySendError};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -76,7 +76,10 @@ pub fn list_input_devices() -> Result<Vec<DeviceInfo>, CaptureError> {
 }
 
 /// Maps one device input channel (0-based, in device channel order) to a console
-/// strip number (1-based). Unmapped device channels are ignored.
+/// strip number (1-based). Strips 1..=32 are console input channels; the virtual
+/// strips 33 and 34 carry Main LR left/right when the mixer's main output is
+/// routed to two card channels, so the stereo bus can be measured too. Unmapped
+/// device channels are ignored.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ChannelMap {
@@ -90,12 +93,12 @@ impl ChannelMap {
         strips.iter().map(|&strip| ChannelMap { strip, device_channel: strip as usize - 1 }).collect()
     }
 
-    /// Validate strips (1..=32) and device channels are unique/ascending-safe.
+    /// Validate strips (1..=34; 33/34 = virtual Main L/R) and that no strip is mapped twice.
     pub fn validate(map: &[ChannelMap]) -> Result<(), String> {
         let mut seen = std::collections::HashSet::new();
         for m in map {
-            if m.strip == 0 || m.strip > 32 {
-                return Err(format!("strip {} out of range 1..32", m.strip));
+            if m.strip == 0 || m.strip > 34 {
+                return Err(format!("strip {} out of range 1..34 (33/34 are Main LR)", m.strip));
             }
             if !seen.insert(m.strip) {
                 return Err(format!("strip {} mapped twice", m.strip));
@@ -147,9 +150,12 @@ pub struct CaptureSession {
     pub device_channels: u16,
     pub mapped_channels: usize,
     pub stats: Arc<CaptureStats>,
-    // Dropping the stream stops capture.
-    _stream: cpal::Stream,
-    pub receiver: Receiver<CaptureBlock>,
+    // Dropping the session closes the control channel; the capture thread then
+    // drops the stream and exits. (cpal streams are !Send, so the stream stays
+    // on that dedicated thread.)
+    _stop: Sender<()>,
+    /// Block receiver. `None` only after it has been taken by the consumer.
+    pub receiver: Option<Receiver<CaptureBlock>>,
 }
 
 impl CaptureSession {
@@ -173,6 +179,10 @@ impl CaptureSession {
 /// Open an input device (by name, or the host default when `None`) and start
 /// streaming mapped channels. `queue_blocks` bounds the channel between the audio
 /// callback and the DSP loop.
+///
+/// The cpal stream is created and owned by a dedicated capture thread (cpal
+/// streams are `!Send` and some hosts require create/drop on the same thread).
+/// Dropping the returned [`CaptureSession`] stops that thread and the stream.
 pub fn start_capture(
     device_name: Option<&str>,
     preferred_sr: Option<u32>,
@@ -183,6 +193,46 @@ pub fn start_capture(
     if map.is_empty() {
         return Err(CaptureError::Config("channel map is empty".into()));
     }
+    type Parts = (String, u32, u16, usize, Arc<CaptureStats>, Receiver<CaptureBlock>);
+    let (setup_tx, setup_rx) = std::sync::mpsc::channel::<Result<Parts, CaptureError>>();
+    let (stop_tx, stop_rx) = std::sync::mpsc::channel::<()>();
+    let dev = device_name.map(|s| s.to_string());
+    std::thread::Builder::new()
+        .name("mixmaster-capture".into())
+        .spawn(move || {
+            match open_on_thread(dev.as_deref(), preferred_sr, &map, queue_blocks) {
+                Ok((parts, stream)) => {
+                    let _ = setup_tx.send(Ok(parts));
+                    // Hold the stream on this thread until the session is dropped.
+                    let _ = stop_rx.recv();
+                    drop(stream);
+                }
+                Err(e) => {
+                    let _ = setup_tx.send(Err(e));
+                }
+            }
+        })
+        .map_err(|e| CaptureError::Host(e.to_string()))?;
+    let (device_name, sample_rate, device_channels, mapped_channels, stats, receiver) = setup_rx
+        .recv()
+        .map_err(|_| CaptureError::Host("capture thread exited before reporting".into()))??;
+    Ok(CaptureSession {
+        device_name,
+        sample_rate,
+        device_channels,
+        mapped_channels,
+        stats,
+        _stop: stop_tx,
+        receiver: Some(receiver),
+    })
+}
+
+fn open_on_thread(
+    device_name: Option<&str>,
+    preferred_sr: Option<u32>,
+    map: &[ChannelMap],
+    queue_blocks: usize,
+) -> Result<((String, u32, u16, usize, Arc<CaptureStats>, Receiver<CaptureBlock>), cpal::Stream), CaptureError> {
     let host = cpal::default_host();
     let device = match device_name {
         Some(n) => host
@@ -213,22 +263,14 @@ pub fn start_capture(
     stats.started_ms.store(now_ms(), Ordering::Relaxed);
 
     let stream = match sample_format {
-        SampleFormat::F32 => build::<f32>(&device, &config, tx, map.clone(), stats.clone())?,
-        SampleFormat::I16 => build::<i16>(&device, &config, tx, map.clone(), stats.clone())?,
-        SampleFormat::U16 => build::<u16>(&device, &config, tx, map.clone(), stats.clone())?,
+        SampleFormat::F32 => build::<f32>(&device, &config, tx, map.to_vec(), stats.clone())?,
+        SampleFormat::I16 => build::<i16>(&device, &config, tx, map.to_vec(), stats.clone())?,
+        SampleFormat::U16 => build::<u16>(&device, &config, tx, map.to_vec(), stats.clone())?,
         other => return Err(CaptureError::Config(format!("unsupported sample format {other:?}"))),
     };
     stream.play().map_err(|e| CaptureError::Build(e.to_string()))?;
 
-    Ok(CaptureSession {
-        device_name: name,
-        sample_rate: sr,
-        device_channels,
-        mapped_channels: map.len(),
-        stats,
-        _stream: stream,
-        receiver: rx,
-    })
+    Ok(((name, sr, device_channels, map.len(), stats, rx), stream))
 }
 
 /// Converts any cpal sample type to f32 and de-interleaves according to `map`.
@@ -314,7 +356,13 @@ mod tests {
     #[test]
     fn validate_rejects_bad_or_duplicate_strips() {
         assert!(ChannelMap::validate(&[ChannelMap { strip: 0, device_channel: 0 }]).is_err());
-        assert!(ChannelMap::validate(&[ChannelMap { strip: 33, device_channel: 0 }]).is_err());
+        assert!(ChannelMap::validate(&[ChannelMap { strip: 35, device_channel: 0 }]).is_err());
+        // 33/34 are the virtual Main LR strips.
+        ChannelMap::validate(&[
+            ChannelMap { strip: 33, device_channel: 30 },
+            ChannelMap { strip: 34, device_channel: 31 },
+        ])
+        .unwrap();
         assert!(ChannelMap::validate(&[
             ChannelMap { strip: 3, device_channel: 0 },
             ChannelMap { strip: 3, device_channel: 1 },

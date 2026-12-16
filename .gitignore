@@ -3,3 +3,6 @@ target/
 *.sqlite3-journal
 *.db
 .DS_Store
+
+node_modules/
+src-tauri/gen/

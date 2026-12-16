@@ -317,6 +317,21 @@ impl SafetyController {
         Ok(())
     }
 
+    /// Validate an operator-initiated manual change. It is still restricted to
+    /// the typed [`Param`] enum and the parameter's absolute safe range (so
+    /// phantom power/routing/etc. remain unrepresentable), but the AI's
+    /// rate limits and step budgets do not apply to the human at the desk.
+    pub fn check_operator(&self, adj: &Adjustment) -> Result<(), Denial> {
+        if !adj.from.is_finite() || !adj.to.is_finite() {
+            return Err(Denial::NonFinite);
+        }
+        let (min, max) = self.range(&adj.param);
+        if adj.to < min || adj.to > max {
+            return Err(Denial::OutOfRange { value: adj.to, min, max });
+        }
+        Ok(())
+    }
+
     /// Validate and journal an adjustment. Must be called only after `check` passed
     /// and the console write was acknowledged.
     pub fn record(&mut self, adj: Adjustment, now_ms: u64) {
