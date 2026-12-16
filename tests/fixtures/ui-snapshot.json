@@ -4,93 +4,94 @@
       "category": "app",
       "level": "info",
       "message": "MixMaster AI started. Connect to a console to begin.",
-      "tsMs": 1797382007559
+      "tsMs": 1797390887045
     },
     {
       "category": "link",
       "level": "info",
-      "message": "Connected to simulator at 127.0.0.1:45301 — synced 3102/3102 parameters (0 failed, 51 ms).",
-      "tsMs": 1797382007559
+      "message": "Connected to simulator at 127.0.0.1:48256 — synced 3102/3102 parameters (0 failed, 55 ms).",
+      "tsMs": 1797390887045
     },
     {
       "category": "mixer",
       "level": "info",
       "message": "Channel 1 renamed to \"Lead Vocal\"",
-      "tsMs": 1797382007559
+      "tsMs": 1797390887045
     },
     {
       "category": "mixer",
       "level": "info",
       "message": "Channel 1 role pinned to Vocal",
-      "tsMs": 1797382007563
+      "tsMs": 1797390887049
     },
     {
       "category": "mixer",
       "level": "info",
       "message": "Channel 2 renamed to \"Bass DI\"",
-      "tsMs": 1797382007566
+      "tsMs": 1797390887052
     },
     {
       "category": "mixer",
       "level": "info",
       "message": "Channel 2 role pinned to Bass",
-      "tsMs": 1797382007569
+      "tsMs": 1797390887055
     },
     {
       "category": "mixer",
       "level": "info",
       "message": "Channel 3 renamed to \"Kick In\"",
-      "tsMs": 1797382007572
+      "tsMs": 1797390887059
     },
     {
       "category": "mixer",
       "level": "info",
       "message": "Channel 3 role pinned to Kick",
-      "tsMs": 1797382007575
+      "tsMs": 1797390887062
     },
     {
       "category": "mixer",
       "level": "info",
       "message": "Channel 4 renamed to \"Guitar L\"",
-      "tsMs": 1797382007578
+      "tsMs": 1797390887065
     },
     {
       "category": "mixer",
       "level": "info",
       "message": "Channel 4 role pinned to Guitar",
-      "tsMs": 1797382007581
+      "tsMs": 1797390887068
     },
     {
       "category": "mixer",
       "level": "info",
       "message": "Channel 5 renamed to \"Keys\"",
-      "tsMs": 1797382007585
+      "tsMs": 1797390887071
     },
     {
       "category": "mixer",
       "level": "info",
       "message": "Channel 5 role pinned to Keys",
-      "tsMs": 1797382007588
+      "tsMs": 1797390887075
     },
     {
       "category": "mixer",
       "level": "info",
       "message": "Channel 7 renamed to \"Playback\"",
-      "tsMs": 1797382007591
+      "tsMs": 1797390887078
     },
     {
       "category": "mixer",
       "level": "info",
       "message": "Channel 7 role pinned to Playback",
-      "tsMs": 1797382007594
+      "tsMs": 1797390887081
     },
     {
       "category": "room",
       "level": "info",
       "message": "Venue \"Beverly UMC sanctuary\" saved.",
-      "tsMs": 1797382007901
+      "tsMs": 1797390887391
     }
   ],
+  "autonomyHalted": null,
   "capture": {
     "active": true,
     "health": {
@@ -99,7 +100,7 @@
       "deviceName": "X32-USB (UI preview fixture)",
       "droppedBlocks": 0,
       "frames": 216064,
-      "lastCallbackMs": 1797382008673,
+      "lastCallbackMs": 1797390888167,
       "mappedChannels": 18,
       "receiving": true,
       "sampleRate": 48000,
@@ -221,22 +222,23 @@
             -120.0
           ],
           "transientRate": 0.0,
-          "updatedMs": 1797382008582
+          "updatedMs": 1797390888074
         },
-        "role": "Vocal",
+        "role": "vocal",
         "roleBasis": "Pitched at 150 Hz with harmonicity 1.00 and centroid 440 Hz — consistent with a voice.",
         "roleConfidence": 0.8750001788139343,
+        "roleLabel": "Lead vocal",
         "roleOverride": true,
         "state": {
           "color": 0,
-          "db": -2.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
             "holdMs": 0.0,
             "mixPct": 100.0,
             "mode": 0,
-            "on": true,
+            "on": false,
             "ratio": 3.0,
             "ratioIdx": 5,
             "releaseMs": 200.0,
@@ -256,8 +258,8 @@
               "type": 2
             },
             {
-              "freq": 3200.0,
-              "gain": 1.5,
+              "freq": 2500.0,
+              "gain": 0.0,
               "q": 1.0,
               "type": 2
             },
@@ -268,19 +270,19 @@
               "type": 2
             }
           ],
-          "eqOn": true,
-          "fader": 0.699999988079071,
+          "eqOn": false,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
             "holdMs": 20.0,
-            "on": true,
+            "on": false,
             "rangeDb": 20.0,
             "releaseMs": 150.0,
             "thrDb": -50.0
           },
-          "hpfHz": 110.0,
-          "hpfOn": true,
+          "hpfHz": 80.0,
+          "hpfOn": false,
           "index": 1,
           "invert": false,
           "muted": false,
@@ -288,16 +290,16 @@
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -466,15 +468,16 @@
             -120.0
           ],
           "transientRate": 0.0,
-          "updatedMs": 1797382008582
+          "updatedMs": 1797390888075
         },
-        "role": "Bass",
+        "role": "bass",
         "roleBasis": "Bass share 100%, f0 741 Hz, harmonicity 1.00, few transients (0.0/s) — a sustained low pitched source.",
         "roleConfidence": 0.949999988079071,
+        "roleLabel": "Bass",
         "roleOverride": true,
         "state": {
           "color": 1,
-          "db": -8.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -514,7 +517,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.550000011920929,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -533,16 +536,16 @@
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -711,15 +714,16 @@
             -120.0
           ],
           "transientRate": 0.0,
-          "updatedMs": 1797382008583
+          "updatedMs": 1797390888076
         },
-        "role": "Kick",
+        "role": "kick",
         "roleBasis": "Features do not clearly match a known role (centroid 60 Hz, harmonicity 1.00, 0.0 onsets/s).",
         "roleConfidence": 0.20000000298023224,
+        "roleLabel": "Kick",
         "roleOverride": true,
         "state": {
           "color": 2,
-          "db": -9.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -759,7 +763,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.5249999761581421,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -778,16 +782,16 @@
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -956,15 +960,16 @@
             -120.0
           ],
           "transientRate": 0.0,
-          "updatedMs": 1797382008584
+          "updatedMs": 1797390888076
         },
-        "role": "Guitar",
+        "role": "guitar",
         "roleBasis": "Features do not clearly match a known role (centroid 196 Hz, harmonicity 1.00, 0.0 onsets/s).",
         "roleConfidence": 0.20000000298023224,
+        "roleLabel": "Guitar",
         "roleOverride": true,
         "state": {
           "color": 3,
-          "db": -10.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -1004,7 +1009,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.5,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -1023,16 +1028,16 @@
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -1201,15 +1206,16 @@
             -120.0
           ],
           "transientRate": 0.0,
-          "updatedMs": 1797382008584
+          "updatedMs": 1797390888077
         },
-        "role": "Keys",
+        "role": "keys",
         "roleBasis": "Pitched at 277 Hz with harmonicity 1.00 and centroid 523 Hz — consistent with a voice.",
         "roleConfidence": 0.8962438106536865,
+        "roleLabel": "Keys",
         "roleOverride": true,
         "state": {
           "color": 4,
-          "db": -9.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -1249,7 +1255,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.5249999761581421,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -1268,16 +1274,16 @@
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -1338,13 +1344,14 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 5,
-          "db": -6.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -1384,7 +1391,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.6000000238418579,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -1399,20 +1406,20 @@
           "index": 6,
           "invert": false,
           "muted": false,
-          "name": "Bass DI",
+          "name": "Channel 06",
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -1581,15 +1588,16 @@
             -117.21188354492188
           ],
           "transientRate": 0.0,
-          "updatedMs": 1797382008585
+          "updatedMs": 1797390888077
         },
-        "role": "Playback",
+        "role": "playback",
         "roleBasis": "Pitched at 466 Hz with harmonicity 1.00 and centroid 1000 Hz — consistent with a voice.",
         "roleConfidence": 0.8723372220993042,
+        "roleLabel": "Playback track",
         "roleOverride": true,
         "state": {
           "color": 6,
-          "db": -4.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -1629,7 +1637,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.6499999761581421,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -1639,8 +1647,8 @@
             "releaseMs": 150.0,
             "thrDb": -50.0
           },
-          "hpfHz": 35.0,
-          "hpfOn": true,
+          "hpfHz": 80.0,
+          "hpfOn": false,
           "index": 7,
           "invert": false,
           "muted": false,
@@ -1648,15 +1656,15 @@
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
+              "level": 0.75,
               "on": false
             },
             {
-              "level": 0.7200000286102295,
+              "level": 0.75,
               "on": false
             },
             {
-              "level": 0.6600000262260437,
+              "level": 0.75,
               "on": false
             },
             {
@@ -1718,13 +1726,14 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 7,
-          "db": -5.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -1764,7 +1773,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.625,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -1779,20 +1788,20 @@
           "index": 8,
           "invert": false,
           "muted": false,
-          "name": "Snare Top",
+          "name": "Channel 08",
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -1853,13 +1862,14 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 0,
-          "db": -12.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -1899,7 +1909,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.4749999940395355,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -1914,20 +1924,20 @@
           "index": 9,
           "invert": false,
           "muted": false,
-          "name": "Overhead L",
+          "name": "Channel 09",
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -1988,13 +1998,14 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 1,
-          "db": -12.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -2034,7 +2045,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.4749999940395355,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -2049,20 +2060,20 @@
           "index": 10,
           "invert": false,
           "muted": false,
-          "name": "Overhead R",
+          "name": "Channel 10",
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -2123,13 +2134,14 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 2,
-          "db": -10.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -2169,7 +2181,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.5,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -2184,20 +2196,20 @@
           "index": 11,
           "invert": false,
           "muted": false,
-          "name": "Keys L",
+          "name": "Channel 11",
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -2258,13 +2270,14 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 3,
-          "db": -10.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -2304,7 +2317,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.5,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -2319,20 +2332,20 @@
           "index": 12,
           "invert": false,
           "muted": false,
-          "name": "Keys R",
+          "name": "Channel 12",
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -2393,13 +2406,14 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 4,
-          "db": -14.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -2439,7 +2453,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.44999998807907104,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -2454,20 +2468,20 @@
           "index": 13,
           "invert": false,
           "muted": false,
-          "name": "Playback L",
+          "name": "Channel 13",
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -2528,13 +2542,14 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 5,
-          "db": -14.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -2574,7 +2589,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.44999998807907104,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -2589,20 +2604,20 @@
           "index": 14,
           "invert": false,
           "muted": false,
-          "name": "Playback R",
+          "name": "Channel 14",
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -2663,13 +2678,14 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 6,
-          "db": -20.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -2709,7 +2725,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.375,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -2724,7 +2740,7 @@
           "index": 15,
           "invert": false,
           "muted": false,
-          "name": "Talkback",
+          "name": "Channel 15",
           "pan": 0.0,
           "sends": [
             {
@@ -2798,13 +2814,14 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 7,
-          "db": -12.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -2844,7 +2861,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.4749999940395355,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -2859,7 +2876,7 @@
           "index": 16,
           "invert": false,
           "muted": false,
-          "name": "Spare 16",
+          "name": "Channel 16",
           "pan": 0.0,
           "sends": [
             {
@@ -2933,9 +2950,10 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 0,
@@ -3068,9 +3086,10 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 1,
@@ -3203,9 +3222,10 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 2,
@@ -3338,9 +3358,10 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 3,
@@ -3473,9 +3494,10 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 4,
@@ -3608,9 +3630,10 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 5,
@@ -3743,9 +3766,10 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 6,
@@ -3878,9 +3902,10 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 7,
@@ -4013,9 +4038,10 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 0,
@@ -4148,9 +4174,10 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 1,
@@ -4283,9 +4310,10 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 2,
@@ -4418,9 +4446,10 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 3,
@@ -4553,9 +4582,10 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 4,
@@ -4688,9 +4718,10 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 5,
@@ -4823,9 +4854,10 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 6,
@@ -4958,9 +4990,10 @@
       },
       {
         "analysis": null,
-        "role": "Unknown",
+        "role": "unknown",
         "roleBasis": null,
         "roleConfidence": null,
+        "roleLabel": "Unknown",
         "roleOverride": false,
         "state": {
           "color": 7,
@@ -5092,12 +5125,7 @@
         }
       }
     ],
-    "info": {
-      "address": "127.0.0.1",
-      "model": "X32",
-      "name": "X32-SIM",
-      "version": "SIM 4.06"
-    },
+    "info": null,
     "scene": 1,
     "sceneName": "Scene 01",
     "state": {
@@ -5147,7 +5175,7 @@
           "fader": 0.75,
           "index": 1,
           "muted": false,
-          "name": "Monitor A",
+          "name": "Bus 01",
           "pan": 0.0,
           "sends": [
             {
@@ -5221,7 +5249,7 @@
           "fader": 0.75,
           "index": 2,
           "muted": false,
-          "name": "Monitor B",
+          "name": "Bus 02",
           "pan": 0.0,
           "sends": [
             {
@@ -5295,7 +5323,7 @@
           "fader": 0.75,
           "index": 3,
           "muted": false,
-          "name": "Broadcast",
+          "name": "Bus 03",
           "pan": 0.0,
           "sends": [
             {
@@ -5369,7 +5397,7 @@
           "fader": 0.75,
           "index": 4,
           "muted": false,
-          "name": "FX 1",
+          "name": "Bus 04",
           "pan": 0.0,
           "sends": [
             {
@@ -5443,7 +5471,7 @@
           "fader": 0.75,
           "index": 5,
           "muted": false,
-          "name": "FX 2",
+          "name": "Bus 05",
           "pan": 0.0,
           "sends": [
             {
@@ -6290,14 +6318,14 @@
       "channels": [
         {
           "color": 0,
-          "db": -2.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
             "holdMs": 0.0,
             "mixPct": 100.0,
             "mode": 0,
-            "on": true,
+            "on": false,
             "ratio": 3.0,
             "ratioIdx": 5,
             "releaseMs": 200.0,
@@ -6317,8 +6345,8 @@
               "type": 2
             },
             {
-              "freq": 3200.0,
-              "gain": 1.5,
+              "freq": 2500.0,
+              "gain": 0.0,
               "q": 1.0,
               "type": 2
             },
@@ -6329,19 +6357,19 @@
               "type": 2
             }
           ],
-          "eqOn": true,
-          "fader": 0.699999988079071,
+          "eqOn": false,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
             "holdMs": 20.0,
-            "on": true,
+            "on": false,
             "rangeDb": 20.0,
             "releaseMs": 150.0,
             "thrDb": -50.0
           },
-          "hpfHz": 110.0,
-          "hpfOn": true,
+          "hpfHz": 80.0,
+          "hpfOn": false,
           "index": 1,
           "invert": false,
           "muted": false,
@@ -6349,16 +6377,16 @@
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -6418,7 +6446,7 @@
         },
         {
           "color": 1,
-          "db": -8.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -6458,7 +6486,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.550000011920929,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -6477,16 +6505,16 @@
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -6546,7 +6574,7 @@
         },
         {
           "color": 2,
-          "db": -9.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -6586,7 +6614,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.5249999761581421,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -6605,16 +6633,16 @@
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -6674,7 +6702,7 @@
         },
         {
           "color": 3,
-          "db": -10.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -6714,7 +6742,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.5,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -6733,16 +6761,16 @@
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -6802,7 +6830,7 @@
         },
         {
           "color": 4,
-          "db": -9.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -6842,7 +6870,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.5249999761581421,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -6861,16 +6889,16 @@
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -6930,7 +6958,7 @@
         },
         {
           "color": 5,
-          "db": -6.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -6970,7 +6998,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.6000000238418579,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -6985,20 +7013,20 @@
           "index": 6,
           "invert": false,
           "muted": false,
-          "name": "Bass DI",
+          "name": "Channel 06",
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -7058,7 +7086,7 @@
         },
         {
           "color": 6,
-          "db": -4.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -7098,7 +7126,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.6499999761581421,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -7108,8 +7136,8 @@
             "releaseMs": 150.0,
             "thrDb": -50.0
           },
-          "hpfHz": 35.0,
-          "hpfOn": true,
+          "hpfHz": 80.0,
+          "hpfOn": false,
           "index": 7,
           "invert": false,
           "muted": false,
@@ -7117,15 +7145,15 @@
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
+              "level": 0.75,
               "on": false
             },
             {
-              "level": 0.7200000286102295,
+              "level": 0.75,
               "on": false
             },
             {
-              "level": 0.6600000262260437,
+              "level": 0.75,
               "on": false
             },
             {
@@ -7186,7 +7214,7 @@
         },
         {
           "color": 7,
-          "db": -5.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -7226,7 +7254,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.625,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -7241,20 +7269,20 @@
           "index": 8,
           "invert": false,
           "muted": false,
-          "name": "Snare Top",
+          "name": "Channel 08",
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -7314,7 +7342,7 @@
         },
         {
           "color": 0,
-          "db": -12.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -7354,7 +7382,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.4749999940395355,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -7369,20 +7397,20 @@
           "index": 9,
           "invert": false,
           "muted": false,
-          "name": "Overhead L",
+          "name": "Channel 09",
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -7442,7 +7470,7 @@
         },
         {
           "color": 1,
-          "db": -12.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -7482,7 +7510,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.4749999940395355,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -7497,20 +7525,20 @@
           "index": 10,
           "invert": false,
           "muted": false,
-          "name": "Overhead R",
+          "name": "Channel 10",
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -7570,7 +7598,7 @@
         },
         {
           "color": 2,
-          "db": -10.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -7610,7 +7638,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.5,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -7625,20 +7653,20 @@
           "index": 11,
           "invert": false,
           "muted": false,
-          "name": "Keys L",
+          "name": "Channel 11",
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -7698,7 +7726,7 @@
         },
         {
           "color": 3,
-          "db": -10.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -7738,7 +7766,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.5,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -7753,20 +7781,20 @@
           "index": 12,
           "invert": false,
           "muted": false,
-          "name": "Keys R",
+          "name": "Channel 12",
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -7826,7 +7854,7 @@
         },
         {
           "color": 4,
-          "db": -14.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -7866,7 +7894,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.44999998807907104,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -7881,20 +7909,20 @@
           "index": 13,
           "invert": false,
           "muted": false,
-          "name": "Playback L",
+          "name": "Channel 13",
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -7954,7 +7982,7 @@
         },
         {
           "color": 5,
-          "db": -14.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -7994,7 +8022,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.44999998807907104,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -8009,20 +8037,20 @@
           "index": 14,
           "invert": false,
           "muted": false,
-          "name": "Playback R",
+          "name": "Channel 14",
           "pan": 0.0,
           "sends": [
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.7200000286102295,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
-              "level": 0.6600000262260437,
-              "on": true
+              "level": 0.75,
+              "on": false
             },
             {
               "level": 0.75,
@@ -8082,7 +8110,7 @@
         },
         {
           "color": 6,
-          "db": -20.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -8122,7 +8150,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.375,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -8137,7 +8165,7 @@
           "index": 15,
           "invert": false,
           "muted": false,
-          "name": "Talkback",
+          "name": "Channel 15",
           "pan": 0.0,
           "sends": [
             {
@@ -8210,7 +8238,7 @@
         },
         {
           "color": 7,
-          "db": -12.0,
+          "db": 0.0,
           "dyn": {
             "attackMs": 20.0,
             "gainDb": 0.0,
@@ -8250,7 +8278,7 @@
             }
           ],
           "eqOn": false,
-          "fader": 0.4749999940395355,
+          "fader": 0.75,
           "gainDb": 0.0,
           "gate": {
             "attackMs": 10.0,
@@ -8265,7 +8293,7 @@
           "index": 16,
           "invert": false,
           "muted": false,
-          "name": "Spare 16",
+          "name": "Channel 16",
           "pan": 0.0,
           "sends": [
             {
@@ -10733,12 +10761,7 @@
           "name": "FX Return 08"
         }
       ],
-      "info": {
-        "address": "127.0.0.1",
-        "model": "X32",
-        "name": "X32-SIM",
-        "version": "SIM 4.06"
-      },
+      "info": null,
       "main": {
         "eq": [
           {
@@ -10995,9 +11018,9 @@
       "scene": 1,
       "sceneName": "Scene 01",
       "soloChannel": null,
-      "updatedMs": 1797382007909
+      "updatedMs": 1797390887078
     },
-    "updatedMs": 1797382007909
+    "updatedMs": 1797390887078
   },
   "dropped": [],
   "droppedNote": null,
@@ -11070,7 +11093,7 @@
         "id": 14,
         "level": "info",
         "message": "Venue \"Beverly UMC sanctuary\" saved.",
-        "tsMs": 1797382007901
+        "tsMs": 1797390887391
       },
       {
         "category": "mixer",
@@ -11078,7 +11101,7 @@
         "id": 13,
         "level": "info",
         "message": "Channel 7 role pinned to Playback",
-        "tsMs": 1797382007594
+        "tsMs": 1797390887081
       },
       {
         "category": "mixer",
@@ -11086,7 +11109,7 @@
         "id": 12,
         "level": "info",
         "message": "Channel 7 renamed to \"Playback\"",
-        "tsMs": 1797382007591
+        "tsMs": 1797390887078
       },
       {
         "category": "mixer",
@@ -11094,7 +11117,7 @@
         "id": 11,
         "level": "info",
         "message": "Channel 5 role pinned to Keys",
-        "tsMs": 1797382007588
+        "tsMs": 1797390887075
       },
       {
         "category": "mixer",
@@ -11102,7 +11125,7 @@
         "id": 10,
         "level": "info",
         "message": "Channel 5 renamed to \"Keys\"",
-        "tsMs": 1797382007585
+        "tsMs": 1797390887071
       },
       {
         "category": "mixer",
@@ -11110,7 +11133,7 @@
         "id": 9,
         "level": "info",
         "message": "Channel 4 role pinned to Guitar",
-        "tsMs": 1797382007581
+        "tsMs": 1797390887068
       },
       {
         "category": "mixer",
@@ -11118,7 +11141,7 @@
         "id": 8,
         "level": "info",
         "message": "Channel 4 renamed to \"Guitar L\"",
-        "tsMs": 1797382007578
+        "tsMs": 1797390887065
       },
       {
         "category": "mixer",
@@ -11126,7 +11149,7 @@
         "id": 7,
         "level": "info",
         "message": "Channel 3 role pinned to Kick",
-        "tsMs": 1797382007575
+        "tsMs": 1797390887062
       },
       {
         "category": "mixer",
@@ -11134,7 +11157,7 @@
         "id": 6,
         "level": "info",
         "message": "Channel 3 renamed to \"Kick In\"",
-        "tsMs": 1797382007572
+        "tsMs": 1797390887059
       },
       {
         "category": "mixer",
@@ -11142,7 +11165,7 @@
         "id": 5,
         "level": "info",
         "message": "Channel 2 role pinned to Bass",
-        "tsMs": 1797382007569
+        "tsMs": 1797390887055
       },
       {
         "category": "mixer",
@@ -11150,7 +11173,7 @@
         "id": 4,
         "level": "info",
         "message": "Channel 2 renamed to \"Bass DI\"",
-        "tsMs": 1797382007566
+        "tsMs": 1797390887052
       },
       {
         "category": "mixer",
@@ -11158,7 +11181,7 @@
         "id": 3,
         "level": "info",
         "message": "Channel 1 role pinned to Vocal",
-        "tsMs": 1797382007563
+        "tsMs": 1797390887049
       },
       {
         "category": "mixer",
@@ -11166,15 +11189,15 @@
         "id": 2,
         "level": "info",
         "message": "Channel 1 renamed to \"Lead Vocal\"",
-        "tsMs": 1797382007559
+        "tsMs": 1797390887045
       },
       {
         "category": "link",
         "data": null,
         "id": 1,
         "level": "info",
-        "message": "Connected to simulator at 127.0.0.1:45301 — synced 3102/3102 parameters (0 failed, 51 ms).",
-        "tsMs": 1797382007559
+        "message": "Connected to simulator at 127.0.0.1:48256 — synced 3102/3102 parameters (0 failed, 55 ms).",
+        "tsMs": 1797390887045
       }
     ],
     "ruleStats": [],
@@ -11184,12 +11207,12 @@
     "connected": true,
     "error": null,
     "host": "127.0.0.1",
-    "port": 45301,
+    "port": 48256,
     "sim": true,
     "stats": {
       "connected": true,
       "errors": 0,
-      "lastReplyMs": 1797382007909,
+      "lastReplyMs": 1797390887398,
       "lastXremoteMs": 0,
       "queries": 3103,
       "sets": 0,
@@ -11202,16 +11225,16 @@
   "plan": {
     "brief": {
       "leaveAlone": [
-        "Channel 6 (Bass DI) has no signal — nothing to adjust there.",
-        "Channel 8 (Snare Top) has no signal — nothing to adjust there.",
-        "Channel 9 (Overhead L) has no signal — nothing to adjust there.",
-        "Channel 10 (Overhead R) has no signal — nothing to adjust there.",
-        "Channel 11 (Keys L) has no signal — nothing to adjust there.",
-        "Channel 12 (Keys R) has no signal — nothing to adjust there.",
-        "Channel 13 (Playback L) has no signal — nothing to adjust there.",
-        "Channel 14 (Playback R) has no signal — nothing to adjust there.",
-        "Channel 15 (Talkback) has no signal — nothing to adjust there.",
-        "Channel 16 (Spare 16) has no signal — nothing to adjust there.",
+        "Channel 6 (Channel 06) has no signal — nothing to adjust there.",
+        "Channel 8 (Channel 08) has no signal — nothing to adjust there.",
+        "Channel 9 (Channel 09) has no signal — nothing to adjust there.",
+        "Channel 10 (Channel 10) has no signal — nothing to adjust there.",
+        "Channel 11 (Channel 11) has no signal — nothing to adjust there.",
+        "Channel 12 (Channel 12) has no signal — nothing to adjust there.",
+        "Channel 13 (Channel 13) has no signal — nothing to adjust there.",
+        "Channel 14 (Channel 14) has no signal — nothing to adjust there.",
+        "Channel 15 (Channel 15) has no signal — nothing to adjust there.",
+        "Channel 16 (Channel 16) has no signal — nothing to adjust there.",
         "Channel 17 (Channel 17) has no signal — nothing to adjust there.",
         "Channel 18 (Channel 18) has no signal — nothing to adjust there."
       ],
@@ -11250,14 +11273,14 @@
       "adjustment": {
         "confidence": 0.9800000190734863,
         "expectedEffect": "Lower the peak by 2.0 dB, clearing the clipped samples and restoring headroom.",
-        "from": -8.0,
+        "from": 0.0,
         "param": {
           "channel": 2,
           "kind": "faderDb"
         },
         "reason": "Channel 2 is clipping: peak 1.2 dBFS with 100.0% of samples at the ceiling. Reduce input gain via the channel fader.",
         "risk": "medium",
-        "to": -10.0
+        "to": -2.0
       },
       "applyNote": null,
       "canApply": true,
@@ -11325,7 +11348,7 @@
     "measurement": null,
     "venues": [
       {
-        "createdMs": 1797382007901,
+        "createdMs": 1797390887391,
         "id": 1,
         "name": "Beverly UMC sanctuary",
         "notes": "Preview fixture venue",
@@ -11383,7 +11406,7 @@
             }
           ]
         },
-        "updatedMs": 1797382007901
+        "updatedMs": 1797390887391
       }
     ],
     "view": {
@@ -11908,10 +11931,82 @@
   "settings": {
     "cycleCount": 9,
     "dbPath": ":memory:",
-    "lastCycleMs": 1797382008582,
+    "lastCycleMs": 1797390888074,
     "stored": {}
   },
   "sim": true,
+  "soundcheck": [
+    {
+      "detail": "All 6 active channels have a known role.",
+      "guidance": "Play or speak into every input and confirm its role so the AI reasons about real sources, not guesses.",
+      "key": "identify",
+      "status": "passed",
+      "title": "Identify channels"
+    },
+    {
+      "detail": "Channel 2 is clipping (peak 1.2 dBFS). Lower the preamp gain until the loudest passages peak below -12 dBFS.",
+      "guidance": "Set preamp gain so the loudest passage peaks around -12 to -6 dBFS with no clipping.",
+      "key": "gain",
+      "status": "attention",
+      "title": "Gain structure"
+    },
+    {
+      "detail": "High-pass is off on channels 1 — low-end rumble and handling noise will muddy the vocal.",
+      "guidance": "Engage an 80–120 Hz high-pass on every open microphone to remove rumble and handling noise.",
+      "key": "hpf",
+      "status": "attention",
+      "title": "High-pass filters"
+    },
+    {
+      "detail": "Channel 4 has 100% 150–350 Hz energy — consider a narrow cut around 250 Hz rather than pulling the whole fader.",
+      "guidance": "Cut before you boost; use narrow cuts to remove mud, not broad shaping.",
+      "key": "eq",
+      "status": "attention",
+      "title": "EQ"
+    },
+    {
+      "detail": "0 of 6 active channels have the compressor engaged — use it to control dynamics, not to make things louder.",
+      "guidance": "Use gentle compression to control dynamics; avoid flattening the performance.",
+      "key": "compression",
+      "status": "ready",
+      "title": "Compression"
+    },
+    {
+      "detail": "0 of 6 active channels have a gate engaged — gate drums and loud amps to stop open-mic buildup.",
+      "guidance": "Gate drums and loud sources to reduce open-microphone buildup and bleed.",
+      "key": "gates",
+      "status": "ready",
+      "title": "Gates"
+    },
+    {
+      "detail": "Loudest channel 2 is 23.2 dB above the quietest active channel — balance the mix around the lead source.",
+      "guidance": "Balance instruments around the lead source; when in doubt, turn something else down instead of turning the lead up.",
+      "key": "balance",
+      "status": "attention",
+      "title": "Channel balance"
+    },
+    {
+      "detail": "At least one FX return is unmuted — set reverb/delay sends after the dry balance is right.",
+      "guidance": "Add reverb and delay last, after the dry mix is balanced.",
+      "key": "effects",
+      "status": "ready",
+      "title": "Effects"
+    },
+    {
+      "detail": "No sustained narrowband peaks above 1.5 kHz were detected.",
+      "guidance": "Check for sustained narrowband peaks; reposition mics or apply narrow cuts rather than broad EQ.",
+      "key": "feedback",
+      "status": "passed",
+      "title": "Feedback risk"
+    },
+    {
+      "detail": "Bring the master up last; leave 6–10 dB of headroom at the console for the loudest moment.",
+      "guidance": "Bring the master up last and leave headroom for the loudest moment of the set.",
+      "key": "mix",
+      "status": "ready",
+      "title": "Main mix"
+    }
+  ],
   "stereo": {
     "balanceDb": 1.1103464365005493,
     "clipping": false,
@@ -11920,5 +12015,5 @@
     "rRmsDb": -16.1619873046875,
     "widthPct": 0.0
   },
-  "tsMs": 1797382008671
+  "tsMs": 1797390888164
 }
