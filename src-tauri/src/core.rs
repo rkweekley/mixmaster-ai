@@ -332,16 +332,19 @@ impl Engine {
     }
 
     /// Pull the link's authoritative console model into our working mirror.
-    /// Writes we just sent are applied optimistically to the mirror; the link
-    /// state (from read-backs) only replaces it when it is at least as new as
-    /// our last write, so a snapshot immediately after a change cannot show the
-    /// pre-change value.
+    /// Writes we just sent are applied optimistically to the mirror; for a short
+    /// grace window after a write the mirror is kept optimistic so an older,
+    /// in-flight console echo cannot temporarily revert the value the operator
+    /// just set. After the window the link state (which by then includes our
+    /// writes and any console-side change) is authoritative again.
     fn refresh_mirror(&mut self) {
+        const WRITE_GRACE_MS: u64 = 1200;
+        if self.last_write_ms != 0 && now_ms().saturating_sub(self.last_write_ms) < WRITE_GRACE_MS {
+            return;
+        }
         if let Some(ls) = &self.link_state {
             if let Ok(st) = ls.try_read() {
-                if self.last_write_ms == 0 || st.updated_ms >= self.last_write_ms {
-                    self.mirror = st.clone();
-                }
+                self.mirror = st.clone();
             }
         }
     }

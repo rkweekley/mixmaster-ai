@@ -49,7 +49,7 @@
 Honesty rules enforced in `core.rs::snapshot()`:
 - `health` and per-channel `analysis` are `null` unless audio capture is active **and** callbacks are recent (`receiving`).
 - `sim: true` is surfaced in the snapshot; the UI shows a "SIMULATED CONSOLE" badge.
-- Writes update the mirror optimistically and set `last_write_ms`; link state only replaces the mirror when it is at least as new, so a snapshot right after a change cannot show the pre-change value.
+- Writes update the mirror optimistically and set `last_write_ms`; for a 1.2 s grace window the mirror is not overwritten by link state, so an older in-flight console echo cannot temporarily revert a value the operator just set (after the window the link state is authoritative again).
 - `restoreResult` reports applied / unchanged / safety-denied counts for scene restore instead of claiming success.
 
 ## Threading
