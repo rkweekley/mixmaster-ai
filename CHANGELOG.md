@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (0.1.5)
+
+- **Singer profiles**: capture a channel's full sound (phase, HPF, 4-band EQ, gate, compressor, all bus sends with pre/post taps and insert state) from the console and re-apply it to another channel. Saved profiles never store arbitrary OSC addresses, never copy phantom power, input source, name or colour. Apply mutes the target while writing, verifies by readback, leaves the target muted on any failure, and offers exact per-channel Undo. The existing channel-keyed profiles are relabelled "Channel notes".
+
 ## Unreleased (0.1.4)
 - **Fix false safety warning when moving a fader on a channel parked at -∞**: the operator safety check refused any move when the console's current value was negative infinity (fader fully down). The check now only requires the requested value to be valid, and the adjustment journal records a finite `from`.
 

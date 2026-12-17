@@ -16,7 +16,7 @@
 
 use brain::{Adjustment, MixHealth, Param, Recommendation, Role, Risk};
 use capture::{CaptureHealth, CaptureSession, ChannelMap};
-use engine::{soundcheck_plan, Mode, SoundcheckStep};
+use engine::{singer, soundcheck_plan, Mode, SoundcheckStep};
 use pipeline::{AppliedChange, Console, Pipeline};
 use reasoning::{deterministic_brief, PriorityPlan, ReasoningConfig};
 use room::{
@@ -159,6 +159,16 @@ fn risk_ok(risk: Risk) -> &'static str {
         Risk::Medium => "medium",
         Risk::High => "high",
     }
+}
+
+pub struct SingerJob {
+    pub link: Option<Arc<X32Link>>,
+    pub target: u8,
+    pub entries: Vec<singer::Entry>,
+    pub undo: Vec<singer::Entry>,
+    pub profile_name: String,
+    pub include_mix: bool,
+    pub is_undo: bool,
 }
 
 impl Engine {
@@ -1002,6 +1012,161 @@ impl Engine {
         Ok(self.snapshot())
     }
 
+
+    // ---- Singer profiles ---------------------------------------------------
+
+    pub fn singer_profiles(&self) -> Result<Value, String> {
+        let pipe = self.pipeline.lock().unwrap();
+        let list = pipe.store.singer_profiles().map_err(|e| e.to_string())?;
+        let undo: Vec<Value> = (1..=32u8)
+            .filter_map(|ch| pipe.store.singer_undo(ch as i64).ok().flatten())
+            .filter_map(|u| serde_json::to_value(u).ok())
+            .collect();
+        Ok(json!({ "profiles": list, "undos": undo }))
+    }
+
+    pub fn capture_singer_profile(
+        &mut self,
+        name: &str,
+        role: &str,
+        source_channel: u8,
+        include_preamp: bool,
+        include_mix: bool,
+    ) -> Result<Value, String> {
+        let name = name.trim();
+        if name.is_empty() { return Err("Singer profile name is required".into()); }
+        if name.len() > 80 { return Err("Singer profile name is too long".into()); }
+        if !(1..=32).contains(&source_channel) { return Err("Source channel must be 1..32".into()); }
+        let Some(ch) = self.mirror.channels.get((source_channel - 1) as usize) else {
+            return Err(format!("Channel {source_channel} is unavailable"));
+        };
+        let all = singer::capture(ch);
+        singer::validate(&all)?;
+        let entries = singer::filter_entries(&all, include_preamp, include_mix);
+        let data = serde_json::to_value(&entries).map_err(|e| e.to_string())?;
+        let now = now_ms();
+        let id = {
+            let pipe = self.pipeline.lock().unwrap();
+            pipe.store.upsert_singer_profile(name, role.trim(), source_channel as i64, &data, now)
+                .map_err(|e| e.to_string())?
+        };
+        self.log("info", "singer-profile", format!("Singer profile \"{name}\" captured from channel {source_channel} ({} settings).", entries.len()));
+        Ok(json!({ "id": id, "name": name, "entries": entries.len(), "profiles": self.singer_profiles()? }))
+    }
+
+    pub fn delete_singer_profile(&mut self, id: i64) -> Result<Value, String> {
+        let removed = {
+            let pipe = self.pipeline.lock().unwrap();
+            pipe.store.delete_singer_profile(id).map_err(|e| e.to_string())?
+        };
+        if !removed { return Err("Singer profile not found".into()); }
+        self.log("info", "singer-profile", format!("Singer profile #{id} deleted."));
+        self.singer_profiles()
+    }
+
+    pub fn singer_preview(&self, id: i64, target: u8, include_preamp: bool, include_mix: bool) -> Result<Value, String> {
+        if !(1..=32).contains(&target) { return Err("Target channel must be 1..32".into()); }
+        let profile = {
+            let pipe = self.pipeline.lock().unwrap();
+            pipe.store.singer_profile(id).map_err(|e| e.to_string())?.ok_or("Singer profile not found")?
+        };
+        let all: Vec<singer::Entry> = serde_json::from_value(profile.data.clone()).map_err(|e| format!("Profile data is invalid: {e}"))?;
+        singer::validate(&all)?;
+        let entries = singer::filter_entries(&all, include_preamp, include_mix);
+        let writes = singer::messages(target, &entries)?;
+        let target_name = self.mirror.channels.get((target - 1) as usize).map(|c| c.name.clone()).unwrap_or_default();
+        let source_name = self.mirror.channels.get(profile.source_channel.saturating_sub(1) as usize).map(|c| c.name.clone()).unwrap_or_default();
+        Ok(json!({
+            "profileId": profile.id, "profileName": profile.name, "role": profile.role,
+            "sourceChannel": profile.source_channel, "sourceName": source_name,
+            "target": target, "targetName": target_name,
+            "includePreamp": include_preamp, "includeMix": include_mix,
+            "writeCount": writes.len(),
+            "writes": writes.iter().map(|(a, _)| a.clone()).collect::<Vec<_>>(),
+            "note": "Apply will mute the target while writing, verify each setting by readback, then unmute only if every write succeeded. Does not change phantom power, input source, name or colour.",
+        }))
+    }
+
+    pub fn singer_job(&mut self, id: i64, target: u8, include_preamp: bool, include_mix: bool) -> Result<SingerJob, String> {
+        if !(1..=32).contains(&target) { return Err("Target channel must be 1..32".into()); }
+        let profile = {
+            let pipe = self.pipeline.lock().unwrap();
+            pipe.store.singer_profile(id).map_err(|e| e.to_string())?.ok_or("Singer profile not found")?
+        };
+        let all: Vec<singer::Entry> = serde_json::from_value(profile.data.clone()).map_err(|e| format!("Profile data is invalid: {e}"))?;
+        singer::validate(&all)?;
+        let entries = singer::filter_entries(&all, include_preamp, include_mix);
+        if entries.is_empty() { return Err("Nothing to apply".into()); }
+        let Some(link) = self.link.clone() else { return Err("Not connected to a console.".into()); };
+        let Some(t) = self.mirror.channels.get((target - 1) as usize) else { return Err(format!("Channel {target} is unavailable")); };
+        let undo = singer::capture(t);
+        Ok(SingerJob { link: Some(link), target, entries, undo, profile_name: profile.name.clone(), include_mix, is_undo: false })
+    }
+
+    pub fn undo_job(&mut self, target: u8) -> Result<SingerJob, String> {
+        if !(1..=32).contains(&target) { return Err("Target channel must be 1..32".into()); }
+        let undo_row = {
+            let pipe = self.pipeline.lock().unwrap();
+            pipe.store.singer_undo(target as i64).map_err(|e| e.to_string())?.ok_or("No singer-profile apply to undo on this channel")?
+        };
+        let entries: Vec<singer::Entry> = serde_json::from_value(undo_row.data).map_err(|e| format!("Undo data is invalid: {e}"))?;
+        singer::validate(&entries)?;
+        let Some(link) = self.link.clone() else { return Err("Not connected to a console.".into()); };
+        let Some(t) = self.mirror.channels.get((target - 1) as usize) else { return Err(format!("Channel {target} is unavailable")); };
+        let current = singer::capture(t);
+        let include_mix = entries.iter().any(|e| e.key == "mix.on");
+        Ok(SingerJob { link: Some(link), target, entries, undo: current, profile_name: format!("Undo {}", undo_row.profile_name), include_mix, is_undo: true })
+    }
+
+    /// Apply messages to the mirror and record audit/undo. `muted` is the state
+    /// the console was verified to be in after the write sequence.
+    fn singer_commit(&mut self, job: &SingerJob, muted: bool, ok: bool, reason: Option<&str>) -> Result<Value, String> {
+        let now = now_ms();
+        if ok {
+            for e in &job.entries {
+                if let Some(addr) = singer::address_for(&e.key, job.target) {
+                    let msgs = singer::messages(job.target, std::slice::from_ref(e))?;
+                    for (a, v) in msgs {
+                        let m = Message::with(&a, vec![v]);
+                        let _ = x32::params::apply_osc(&mut self.mirror, &m);
+                    }
+                    let _ = addr;
+                }
+            }
+            if let Some(ch) = self.mirror.channels.get_mut((job.target - 1) as usize) {
+                ch.muted = muted;
+            }
+            let undo_data = serde_json::to_value(&job.undo).map_err(|e| e.to_string())?;
+            {
+                let pipe = self.pipeline.lock().unwrap();
+                if job.is_undo { pipe.store.clear_singer_undo(job.target as i64).map_err(|e| e.to_string())?; }
+                else { pipe.store.save_singer_undo(job.target as i64, &job.profile_name, &undo_data, now).map_err(|e| e.to_string())?; }
+                let _ = pipe.store.log_event(now, "info", "singer-profile",
+                    &format!("Applied singer profile \"{}\" to channel {}", job.profile_name, job.target),
+                    Some(&json!({ "profile": job.profile_name, "target": job.target, "writes": job.entries.len(), "undo": !job.is_undo })));
+            }
+            self.log("info", "singer-profile", format!("Singer profile \"{}\" applied to channel {} ({} settings).", job.profile_name, job.target, job.entries.len()));
+        } else {
+            if let Some(ch) = self.mirror.channels.get_mut((job.target - 1) as usize) { ch.muted = true; }
+            let why = reason.unwrap_or("write failed");
+            let _ = {
+                let pipe = self.pipeline.lock().unwrap();
+                pipe.store.log_event(now, "error", "singer-profile",
+                    &format!("Singer profile \"{}\" failed on channel {}: {why}; target left muted", job.profile_name, job.target), None)
+            };
+            self.log("error", "singer-profile", format!("Singer profile \"{}\" failed on channel {}: {why}. Target left muted.", job.profile_name, job.target));
+        }
+        Ok(self.snapshot())
+    }
+
+    pub fn singer_succeeded(&mut self, job: &SingerJob, desired_unmuted: bool) -> Result<Value, String> {
+        self.singer_commit(job, !desired_unmuted, true, None)
+    }
+
+    pub fn singer_failed(&mut self, job: &SingerJob, reason: &str) -> Result<Value, String> {
+        self.singer_commit(job, true, false, Some(reason))
+    }
+
     // ---- Profiles / scenes / settings -------------------------------------
 
     pub fn save_channel_profile(&mut self, p: ChannelProfile) -> Result<Value, String> {
@@ -1239,6 +1404,7 @@ impl Engine {
         };
         let _ = pipe_denial;
 
+        let singer_profiles = self.singer_profiles().unwrap_or_else(|_| json!({ "profiles": [], "undos": [] }));
         let link_err = self.link_error.lock().unwrap().clone();
         let link_stats = self.link.as_ref().map(|l| l.stats());
         let capture_health = self.capture_health();
@@ -1357,6 +1523,7 @@ impl Engine {
             },
             "soundcheck": self.soundcheck_steps(),
             "profiles": profiles,
+            "singerProfiles": singer_profiles,
             "activity": self.activity,
             "history": {
                 "adjustments": adjustments,

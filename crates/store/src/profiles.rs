@@ -64,7 +64,8 @@ pub struct EventLogEntry {
 
 impl Store {
     pub(crate) fn migrate_extras(&self) -> rusqlite::Result<()> {
-        self.conn().execute_batch(MIGRATION_V2)
+        self.conn().execute_batch(MIGRATION_V2)?;
+        self.conn().execute_batch(crate::singer::MIGRATION_V3)
     }
 
     // ---- Venue profiles ----------------------------------------------------

@@ -1,5 +1,6 @@
 pub mod modes;
 pub mod osc_map;
+pub mod singer;
 pub mod soundcheck;
 pub mod verify;
 

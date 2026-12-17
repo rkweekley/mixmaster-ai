@@ -165,6 +165,15 @@ pub fn apply_osc(state: &mut ConsoleState, msg: &Message) -> bool {
                     }
                     _ => false,
                 },
+                "insert" => match parts.get(3).copied() {
+                    Some("on") => { ch.insert_on = b(f.or(i.map(|x| x as f32))); true }
+                    Some("pos") => {
+                        if let Some(v) = i.or(f.map(|x| x as i32)) {
+                            ch.insert_post = v != 0; true
+                        } else { false }
+                    }
+                    _ => false,
+                },
                 "mix" => match parts.get(3).copied() {
                     Some("on") => {
                         ch.muted = !b(f.or(i.map(|x| x as f32)));
@@ -195,6 +204,12 @@ pub fn apply_osc(state: &mut ConsoleState, msg: &Message) -> bool {
                                 } else {
                                     false
                                 }
+                            }
+                            Some("pre") => {
+                                if let Some(v) = i.or(f.map(|x| x as i32)) {
+                                    ch.sends[si - 1].pre = v.clamp(0, 2) as u8;
+                                    true
+                                } else { false }
                             }
                             _ => false,
                         }
@@ -535,6 +550,8 @@ pub fn get_param(state: &ConsoleState, addr: &str) -> Option<Message> {
                     "mode" => mi(ch.dyn_state.mode_idx as i32),
                     _ => None,
                 },
+                (Some("insert"), Some("on"), _) => mi(ch.insert_on as i32),
+                (Some("insert"), Some("pos"), _) => mi(ch.insert_post as i32),
                 (Some("mix"), Some("on"), _) => mi(!ch.muted as i32),
                 (Some("mix"), Some("fader"), _) => mf(ch.fader),
                 (Some("mix"), Some("pan"), _) => mf(ch.pan),
@@ -543,6 +560,7 @@ pub fn get_param(state: &ConsoleState, addr: &str) -> Option<Message> {
                     match field {
                         "on" => mi(ch.sends[si - 1].on as i32),
                         "level" => mf(ch.sends[si - 1].level),
+                        "pre" => mi(ch.sends[si - 1].pre as i32),
                         _ => None,
                     }
                 }
@@ -668,7 +686,7 @@ pub fn sync_addresses() -> Vec<String> {
     for c in 1..=NUM_CHANNELS as u8 {
         let c16 = c as usize;
         let p = format!("/ch/{:02}", c16);
-        for suffix in ["config/name", "config/color", "config/source", "preamp/gain", "preamp/trim", "preamp/invert", "preamp/hpon", "preamp/hpf", "eq/on"] {
+        for suffix in ["config/name", "config/color", "config/source", "preamp/gain", "preamp/trim", "preamp/invert", "preamp/hpon", "preamp/hpf", "insert/on", "insert/pos", "eq/on"] {
             v.push(format!("{p}/{suffix}"));
         }
         for b in 1..=CH_EQ_BANDS {
@@ -697,6 +715,7 @@ pub fn sync_addresses() -> Vec<String> {
         for s in 1..=NUM_BUSES {
             v.push(format!("{p}/mix/{:02}/on", s));
             v.push(format!("{p}/mix/{:02}/level", s));
+            v.push(format!("{p}/mix/{:02}/pre", s));
         }
     }
     for b in 1..=NUM_BUSES as u8 {

@@ -341,7 +341,41 @@
         </tbody></table></div>
       </div>
     </div></div>`;
-    return page('Scenes & Profiles', 'Console snapshots and reusable channel starting points', body, '');
+    const sp = S.singerProfiles || { profiles: [], undos: [] };
+    if (!MM.singerDraft) MM.singerDraft = { name: '', role: 'Vocal', sourceChannel: MM.selectedChannel || 1, target: MM.selectedChannel || 1, includePreamp: false, includeMix: false };
+    const sd = MM.singerDraft;
+    const chOpts = (sel) => (S.console.channels || []).map((c) => `<option value="${c.state.index}" ${Number(sel) === c.state.index ? 'selected' : ''}>${String(c.state.index).padStart(2, '0')} · ${h(c.state.name)}</option>`).join('');
+    body = body.replace('<header>Channel profiles <span class="sub">starting points by channel type</span></header>', '<header>Channel notes <span class="sub">starting-point text notes by channel</span></header>');
+    body += `<div class="panel" style="margin-top:12px"><header>Singer profiles <span class="sub">snapshot the full channel sound and apply it to another channel</span></header><div class="body">
+      <div class="grid cols-2" style="gap:12px">
+        <div class="form">
+          <div class="row">
+            <div class="f"><label>Capture from</label><select data-singer="sourceChannel">${chOpts(sd.sourceChannel)}</select></div>
+            <div class="f"><label>Target channel</label><select data-singer="target">${chOpts(sd.target)}</select></div>
+          </div>
+          <div class="row">
+            <div class="f"><label>Profile name</label><input type="text" data-singer="name" value="${h(sd.name)}" placeholder="e.g. TJ vocal" /></div>
+            <div class="f"><label>Role</label><input type="text" data-singer="role" value="${h(sd.role)}" placeholder="Vocal" /></div>
+          </div>
+          <div class="check"><input type="checkbox" data-singer="includePreamp" ${sd.includePreamp ? 'checked' : ''} /><label>Include preamp gain and trim</label></div>
+          <div class="check"><input type="checkbox" data-singer="includeMix" ${sd.includeMix ? 'checked' : ''} /><label>Include fader, pan and mute</label></div>
+          <div class="inline-row"><button class="btn small primary" data-act="capture-singer">Capture from console</button><span class="small muted">Captures phase, HPF, EQ, gate, compressor, sends with pre/post taps and insert state. Never captures phantom power, input source, name or colour.</span></div>
+        </div>
+        <div>
+          <div class="table-scroll" style="max-height:240px"><table class="tbl"><thead><tr><th>Name</th><th>Role</th><th>From</th><th>Updated</th><th></th></tr></thead><tbody>
+          ${(sp.profiles || []).length ? sp.profiles.map((p) => `<tr><td>${h(p.name)}</td><td>${h(p.role)}</td><td class="mono">${String(p.sourceChannel || p.source_channel || 0).padStart(2, '0')}</td><td class="mono small">${MM.fmtDateTime(p.updatedMs || p.updated_ms || 0)}</td>
+            <td class="nowrap"><button class="btn small primary" data-act="apply-singer" data-id="${p.id}">Apply → ch ${String(sd.target).padStart(2, '0')}</button> <button class="btn small danger" data-act="delete-singer" data-id="${p.id}">Delete</button></td></tr>`).join('')
+            : `<tr><td colspan="5"><div class="empty">No singer profiles saved. Capture one from a channel you already like.</div></td></tr>`}
+          </tbody></table></div>
+          <div class="table-scroll" style="max-height:150px;margin-top:8px"><table class="tbl"><thead><tr><th>Last applied on</th><th>Profile</th><th>Applied</th><th></th></tr></thead><tbody>
+          ${(sp.undos || []).length ? sp.undos.map((u) => `<tr><td class="mono">Ch ${String(u.channel).padStart(2, '0')}</td><td>${h(u.profileName || u.profile_name)}</td><td class="mono small">${MM.fmtDateTime(u.appliedMs || u.applied_ms || 0)}</td>
+            <td><button class="btn small" data-act="undo-singer" data-ch="${u.channel}">Undo</button></td></tr>`).join('')
+            : `<tr><td colspan="4"><div class="empty">No profile applications to undo.</div></td></tr>`}
+          </tbody></table></div>
+        </div>
+      </div>
+    </div></div>`;
+    return page('Scenes & Profiles', 'Console snapshots, channel notes and singer profiles', body, '');
   };
 
   // ---- 9. History ----------------------------------------------------------

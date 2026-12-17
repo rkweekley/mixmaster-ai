@@ -219,6 +219,118 @@ fn delete_channel_profile(state: State<AppState>, channel: u8) -> Result<Value, 
 }
 
 #[tauri::command]
+fn singer_profiles(state: State<AppState>) -> Result<Value, String> {
+    state.engine.lock().unwrap().singer_profiles()
+}
+
+#[tauri::command]
+fn capture_singer_profile(
+    state: State<AppState>,
+    name: String,
+    role: String,
+    source_channel: u8,
+    include_preamp: bool,
+    include_mix: bool,
+) -> Result<Value, String> {
+    state.engine.lock().unwrap().capture_singer_profile(&name, &role, source_channel, include_preamp, include_mix)
+}
+
+#[tauri::command]
+fn delete_singer_profile(state: State<AppState>, id: i64) -> Result<Value, String> {
+    state.engine.lock().unwrap().delete_singer_profile(id)
+}
+
+#[tauri::command]
+fn preview_singer_profile(
+    state: State<AppState>,
+    id: i64,
+    target: u8,
+    include_preamp: bool,
+    include_mix: bool,
+) -> Result<Value, String> {
+    state.engine.lock().unwrap().singer_preview(id, target, include_preamp, include_mix)
+}
+
+async fn run_singer_job(
+    engine: Arc<Mutex<core::Engine>>,
+    job: core::SingerJob,
+    confirmed: bool,
+) -> Result<Value, String> {
+    if !confirmed {
+        return Err(format!(
+            "Confirmation required before writing \"{}\" to channel {}.",
+            job.profile_name, job.target
+        ));
+    }
+    let Some(link) = job.link.clone() else {
+        return Err("Not connected to a console.".into());
+    };
+    let mute_addr = format!("/ch/{:02}/mix/on", job.target);
+    if let Err(e) = link.set_verified(&mute_addr, x32::osc::Value::Int(0), 0.0).await {
+        let mut eng = engine.lock().unwrap();
+        let _ = eng.singer_failed(&job, &format!("could not mute the target: {e}"));
+        return Err(format!("Could not mute channel {} before applying: {e}", job.target));
+    }
+    for entry in &job.entries {
+        let msgs = match engine::singer::messages(job.target, std::slice::from_ref(entry)) {
+            Ok(m) => m,
+            Err(e) => {
+                let _ = link.send(&x32::osc::Message::with(&mute_addr, vec![x32::osc::Value::Int(0)])).await;
+                engine.lock().unwrap().singer_failed(&job, &e)?;
+                return Err(format!("{e}. Channel {} was left muted.", job.target));
+            }
+        };
+        for (addr, value) in msgs {
+            let tol = engine::singer::tolerance(&addr);
+            if let Err(e) = link.set_verified(&addr, value, tol).await {
+                let _ = link.send(&x32::osc::Message::with(&mute_addr, vec![x32::osc::Value::Int(0)])).await;
+                let msg = format!("write or readback of {addr} failed: {e}");
+                engine.lock().unwrap().singer_failed(&job, &msg)?;
+                return Err(format!("Apply stopped: {msg}. Channel {} was left muted.", job.target));
+            }
+        }
+    }
+    let unmute = if job.include_mix {
+        job.entries.iter().find(|e| e.key == "mix.on").and_then(|e| e.value.as_bool()).unwrap_or(true)
+    } else {
+        true
+    };
+    let final_mute_val = if unmute { 1 } else { 0 };
+    if let Err(e) = link.set_verified(&mute_addr, x32::osc::Value::Int(final_mute_val), 0.0).await {
+        let _ = link.send(&x32::osc::Message::with(&mute_addr, vec![x32::osc::Value::Int(0)])).await;
+        let msg = format!("final mute-state readback failed: {e}");
+        engine.lock().unwrap().singer_failed(&job, &msg)?;
+        return Err(format!("Apply failed at unmute: {msg}. Channel {} was left muted.", job.target));
+    }
+    engine.lock().unwrap().singer_succeeded(&job, unmute)
+}
+
+#[tauri::command]
+async fn apply_singer_profile(
+    state: State<'_, AppState>,
+    id: i64,
+    target: u8,
+    include_preamp: bool,
+    include_mix: bool,
+    confirmed: bool,
+) -> Result<Value, String> {
+    let engine = state.engine.clone();
+    let job = { engine.lock().unwrap().singer_job(id, target, include_preamp, include_mix)? };
+    run_singer_job(engine, job, confirmed).await
+}
+
+#[tauri::command]
+async fn undo_singer_profile(
+    state: State<'_, AppState>,
+    target: u8,
+    confirmed: bool,
+) -> Result<Value, String> {
+    let engine = state.engine.clone();
+    let job = { engine.lock().unwrap().undo_job(target)? };
+    run_singer_job(engine, job, confirmed).await
+}
+
+#[tauri::command]
 fn save_scene(state: State<AppState>, name: String) -> Result<Value, String> {
     state.engine.lock().unwrap().save_scene(&name)
 }
@@ -362,6 +474,12 @@ pub fn run() {
             delete_venue,
             save_channel_profile,
             delete_channel_profile,
+            singer_profiles,
+            capture_singer_profile,
+            delete_singer_profile,
+            preview_singer_profile,
+            apply_singer_profile,
+            undo_singer_profile,
             save_scene,
             delete_scene,
             restore_scene,

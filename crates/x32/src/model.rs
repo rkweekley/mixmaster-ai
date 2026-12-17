@@ -140,11 +140,14 @@ pub struct Send {
     /// Fader-law position 0..1 (`-inf .. +10 dB`).
     pub level: f32,
     pub on: bool,
+    /// Send tap: 0 post-fader, 1 pre-fader, 2 pre-EQ.
+    #[serde(default)]
+    pub pre: u8,
 }
 
 impl Default for Send {
     fn default() -> Self {
-        Self { level: 0.75, on: false }
+        Self { level: 0.75, on: false, pre: 0 }
     }
 }
 
@@ -179,6 +182,12 @@ pub struct Channel {
     pub pan: f32,
     /// 16 bus sends (index 0 = bus 1).
     pub sends: Vec<Send>,
+    /// Channel insert send/return enabled.
+    #[serde(default)]
+    pub insert_on: bool,
+    /// Insert point is post-EQ (otherwise pre-EQ).
+    #[serde(default)]
+    pub insert_post: bool,
 }
 
 impl Channel {
@@ -208,6 +217,8 @@ impl Channel {
             muted: false,
             pan: 0.0,
             sends,
+            insert_on: false,
+            insert_post: false,
         }
     }
     pub fn set_fader(&mut self, pos: f32) {

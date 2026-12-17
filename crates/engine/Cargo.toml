@@ -9,3 +9,4 @@ brain = { path = "../brain" }
 dsp = { path = "../dsp" }
 x32 = { path = "../x32" }
 serde = { workspace = true }
+serde_json = { workspace = true }

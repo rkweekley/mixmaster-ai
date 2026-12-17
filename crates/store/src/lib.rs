@@ -7,6 +7,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 pub mod profiles;
+pub mod singer;
 
 pub const MIGRATION_V1: &str = r#"
 CREATE TABLE IF NOT EXISTS snapshots (

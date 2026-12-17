@@ -330,6 +330,43 @@
           if (r) MM.toast(`Restore: ${r.applied} written, ${r.unchanged} already matching, ${r.denied} denied by safety`, r.denied ? 'error' : 'ok');
           MM.render();
         }).catch(() => {}); break;
+      case 'capture-singer': {
+        const sd = MM.singerDraft || {};
+        if (!sd.name || !sd.name.trim()) { MM.toast('Profile name is required', 'error'); break; }
+        MM.call('capture_singer_profile', { name: sd.name.trim(), role: sd.role || '', sourceChannel: Number(sd.sourceChannel), includePreamp: !!sd.includePreamp, includeMix: !!sd.includeMix })
+          .then((res) => { MM.singerDraft = null; MM.refresh().then(() => MM.render()); MM.toast(`Captured ${res.entries} settings from channel ${sd.sourceChannel}`, 'ok'); })
+          .catch((e) => MM.toast(String(e && e.message ? e.message : e), 'error'));
+        break;
+      }
+      case 'delete-singer':
+        if (window.confirm('Delete this singer profile?')) MM.call('delete_singer_profile', { id: Number(d.id) }).then(() => MM.refresh().then(() => MM.render())).catch((e) => MM.toast(String(e && e.message ? e.message : e), 'error'));
+        break;
+      case 'apply-singer': {
+        const sd = MM.singerDraft || {};
+        const target = Number(sd.target);
+        MM.call('preview_singer_profile', { id: Number(d.id), target, includePreamp: !!sd.includePreamp, includeMix: !!sd.includeMix })
+          .then((pv) => {
+            const lines = (pv.writes || []).slice(0, 40).join('\n');
+            const more = (pv.writes || []).length > 40 ? `\n…and ${pv.writes.length - 40} more` : '';
+            const msg = `Apply "${pv.profileName}" to channel ${String(target).padStart(2, '0')} (${pv.targetName || 'unnamed'})?\n\n` +
+              `${pv.writeCount} writes. Channel ${String(target).padStart(2, '0')} will be muted during the write, every value read back, and left muted if anything fails.\n` +
+              `Does not change phantom power, input source, name or colour.\n\nAddresses:\n${lines}${more}`;
+            if (!window.confirm(msg)) return;
+            MM.call('apply_singer_profile', { id: Number(d.id), target, includePreamp: !!sd.includePreamp, includeMix: !!sd.includeMix, confirmed: true })
+              .then(() => { MM.refresh().then(() => MM.render()); MM.toast(`Applied "${pv.profileName}" to channel ${target}`, 'ok'); })
+              .catch((e) => MM.toast(String(e && e.message ? e.message : e), 'error'));
+          })
+          .catch((e) => MM.toast(String(e && e.message ? e.message : e), 'error'));
+        break;
+      }
+      case 'undo-singer': {
+        const ch = Number(d.ch);
+        if (!window.confirm(`Undo the last singer profile applied to channel ${String(ch).padStart(2, '0')}? The channel will be muted during the restore and left muted if anything fails.`)) break;
+        MM.call('undo_singer_profile', { target: ch, confirmed: true })
+          .then(() => { MM.refresh().then(() => MM.render()); MM.toast(`Channel ${ch} restored`, 'ok'); })
+          .catch((e) => MM.toast(String(e && e.message ? e.message : e), 'error'));
+        break;
+      }
       case 'save-profile': {
         const pd = MM.profileDraft;
         if (!pd.name || !pd.name.trim()) { MM.toast('Profile name is required', 'error'); break; }
@@ -540,6 +577,12 @@
         const r = MM.reasonDraft;
         if (t.type === 'number') r[t.dataset.reason] = Number(t.value);
         else r[t.dataset.reason] = t.value;
+        return;
+      }
+      if (t.dataset.singer !== undefined) {
+        if (!MM.singerDraft) MM.singerDraft = {};
+        const sk = t.dataset.singer;
+        MM.singerDraft[sk] = t.type === 'checkbox' ? t.checked : t.value;
         return;
       }
       if (t.dataset.profile !== undefined) {
