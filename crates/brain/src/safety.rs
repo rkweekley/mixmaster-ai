@@ -353,7 +353,10 @@ impl SafetyController {
     /// phantom power/routing/etc. remain unrepresentable), but the AI's
     /// rate limits and step budgets do not apply to the human at the desk.
     pub fn check_operator(&self, adj: &Adjustment) -> Result<(), Denial> {
-        if !adj.from.is_finite() || !adj.to.is_finite() {
+        // Only the requested value must be finite. `from` comes from the live
+        // console and can legitimately be -∞ (a channel fader parked at the
+        // bottom); that must never block an operator moving it.
+        if !adj.to.is_finite() {
             return Err(Denial::NonFinite);
         }
         let (min, max) = self.range(&adj.param);
@@ -447,6 +450,16 @@ mod tests {
             confidence: 0.9,
             risk: Risk::Low,
         }
+    }
+
+    #[test]
+    fn operator_move_allowed_from_silence_fader() {
+        let sc = SafetyController::new(Limits::default());
+        let a = adj(Param::FaderDb { channel: 7 }, f32::NEG_INFINITY, -10.0);
+        assert!(sc.check_operator(&a).is_ok());
+        let mut b = a.clone();
+        b.to = f32::NAN;
+        assert_eq!(sc.check_operator(&b), Err(Denial::NonFinite));
     }
 
     #[test]

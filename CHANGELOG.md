@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased (0.1.4)
+- **Fix false safety warning when moving a fader on a channel parked at -∞**: the operator safety check refused any move when the console's current value was negative infinity (fader fully down). The check now only requires the requested value to be valid, and the adjustment journal records a finite `from`.
+
 ## Unreleased (0.1.3)
 
 - **Mixer shows all 32 channels at once by default**: new “All 32” bank view uses a responsive grid whose column count follows the window width, so every channel (plus master) fits without horizontal scrolling. The 8-channel bank views remain available.

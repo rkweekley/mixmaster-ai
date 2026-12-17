@@ -693,7 +693,13 @@ impl Engine {
         if !value.is_finite() {
             return Err("Value is not finite.".into());
         }
-        let from = current_param_value(&self.mirror, &param);
+        let from = {
+            let pipe = self.pipeline.lock().unwrap();
+            let raw = current_param_value(&self.mirror, &param);
+            // A fader parked at the bottom reports -∞; use the bottom of the
+            // safe range for the journal's `from` so the entry stays finite.
+            if raw.is_finite() { raw } else { pipe.safety.range(&param).0 }
+        };
         let adj = Adjustment {
             param,
             from,
@@ -1120,7 +1126,11 @@ impl Engine {
         let mut written: Vec<(String, OscValue)> = Vec::new();
         let mut logged: Vec<Adjustment> = Vec::new();
         for (param, to) in diffs {
-            let from = current_param_value(&self.mirror, &param);
+            let from = {
+                let pipe = self.pipeline.lock().unwrap();
+                let raw = current_param_value(&self.mirror, &param);
+                if raw.is_finite() { raw } else { pipe.safety.range(&param).0 }
+            };
             if from == to {
                 unchanged += 1;
                 continue;
